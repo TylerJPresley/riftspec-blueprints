@@ -1,0 +1,24 @@
+{
+  "name": "riftspec-blueprints",
+  "version": "0.1.0",
+  "description": "Riftspec Blueprints: a lightweight standard for describing any subject in three layers, with a lint script and one agent skill.",
+  "license": "MIT",
+  "homepage": "https://riftspec.com",
+  "private": true,
+  "type": "module",
+  "author": "Tyler J Presley",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TylerJPresley/riftspec-blueprints.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "riftspec-blueprints": "skills/riftspec-blueprints/scripts/riftspec-blueprints.mjs",
+    "riftspec-blueprints-lint": "skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/riftspec-blueprints-lint.test.mjs tests/riftspec-blueprints-tool.test.mjs tests/riftspec-blueprints-publish.test.mjs tests/riftspec-blueprints-examples.test.mjs tests/version-check.test.mjs tests/links-check.test.mjs tests/gate.test.mjs"
+  }
+}
