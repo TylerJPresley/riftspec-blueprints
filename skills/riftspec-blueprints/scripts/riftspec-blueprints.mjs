@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
-// Riftspec Blueprints tool: condense a stack (leave out each topic whose whole body is None.), or publish it as one document.
+// Riftspec Blueprints tool: condense a stack (leave out each topic whose whole body is None.), or export it as one document.
 // usage: node riftspec-blueprints.mjs condense <file.md or folder> --out <path> [--force]
-//        node riftspec-blueprints.mjs publish <file.md or folder> --out <file> [--force]
+//        node riftspec-blueprints.mjs export <file.md or folder> --out <file> [--force]
 //        node riftspec-blueprints.mjs delete <id> <file.md or folder> [--apply] [--ack <handle>[,<handle>...]]
 //        node riftspec-blueprints.mjs insert <id> <file.md or folder> [--text <text> | --text-file <path> | --needs <text>] [--apply]
 import fs from "node:fs";
@@ -12,9 +12,9 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const MARKER = "<!-- riftspec-blueprints: condensed (generated; omitted topics read None.) -->";
-export const PUBLISHED_MARKER = "<!-- riftspec-blueprints: condensed, published (generated; each omitted topic read None. or held only open questions) -->";
+export const EXPORTED_MARKER = "<!-- riftspec-blueprints: condensed, exported (generated; each omitted topic read None. or held only open questions) -->";
 const MARKER_PREFIX = "<!-- riftspec-blueprints: condensed";
-const PUBLISHED_PREFIX = "<!-- riftspec-blueprints: condensed, published";
+const EXPORTED_PREFIX = "<!-- riftspec-blueprints: condensed, exported";
 export const IDCORE = String.raw`(?:(?:vision|structure|detail\.[a-z0-9]+)-[1-9]\d*(?:\.[1-9]\d*)+|view\.[a-z0-9]+-[1-9]\d*(?:\.[1-9]\d*)*)`;
 const TOKEN = new RegExp(String.raw`(?<![\w.-])(${IDCORE})(?!\w|-|\.\d)`, "g");
 export const NAMES = ["Vision", "Structure", "Detail"];
@@ -28,10 +28,10 @@ export const TOPICS = {
   2: ["Parts", "Standing", "Seams between parts", "Seams with the outside", "Shared things", "Scenario paths", "Costs", "Risks", "Open Concerns", "Assumptions", "Decisions"],
   3: ["Responsibility", "Concepts and states", "Seams", "Rules", "Inside", "Limits", "Construction", "Costs", "Risks", "Open Concerns", "Assumptions", "Decisions"],
 };
-const USAGE = "usage: node riftspec-blueprints.mjs condense <file.md or folder> --out <path> [--force]\n       node riftspec-blueprints.mjs publish <file.md or folder> --out <file> [--force]\n       node riftspec-blueprints.mjs delete <id> <file.md or folder> [--apply] [--ack <handle>[,<handle>...]]\n       node riftspec-blueprints.mjs insert <id> <file.md or folder> [--text <text> | --text-file <path> | --needs <text>] [--apply]";
+const USAGE = "usage: node riftspec-blueprints.mjs condense <file.md or folder> --out <path> [--force]\n       node riftspec-blueprints.mjs export <file.md or folder> --out <file> [--force]\n       node riftspec-blueprints.mjs delete <id> <file.md or folder> [--apply] [--ack <handle>[,<handle>...]]\n       node riftspec-blueprints.mjs insert <id> <file.md or folder> [--text <text> | --text-file <path> | --needs <text>] [--apply]";
 
 const hasMarker = (line) => (line || "").trim().startsWith(MARKER_PREFIX);
-const hasPublished = (line) => (line || "").trim().startsWith(PUBLISHED_PREFIX);
+const hasExported = (line) => (line || "").trim().startsWith(EXPORTED_PREFIX);
 
 // Split text into lines without line endings, and remember the line ending to write back.
 function split(text) {
@@ -124,7 +124,7 @@ export function condenseResult(text) {
 }
 export const condenseText = (text) => condenseResult(text).text;
 
-// --- publish ------------------------------------------------------------------
+// --- export -------------------------------------------------------------------
 // Open-question lines only: every non-blank line, after one list marker, starts with "Not supplied:".
 const ITEM_MARK = /^(?:[-*+]|\d+\.) /;
 const olMark = (k) => `${k}. `;
@@ -173,9 +173,9 @@ function partOrder(text) {
 const EXPECT = (name) => { const b = base(name); return b === "rsb-vision.md" ? 1 : b === "rsb-structure.md" ? 2 : /^rsb-detail-.+\.md$/.test(b) ? 3 : 0; };
 const trimBlank = (ls) => { let a = 0, b = ls.length; while (a < b && isBlank(ls[a])) a++; while (b > a && isBlank(ls[b - 1])) b--; return ls.slice(a, b); };
 
-// publishFiles([{ name, text }], { single }): returns { text, dropped, open, files, questions }; throws Error with the refusal text.
-export function publishFiles(input, opts = {}) {
-  for (const f of input) if (hasPublished(split(f.text).lines[0])) throw new Error(`${f.name} is a published document; publish from the source files`);
+// exportFiles([{ name, text }], { single }): returns { text, dropped, open, files, questions }; throws Error with the refusal text.
+export function exportFiles(input, opts = {}) {
+  for (const f of input) if (hasExported(split(f.text).lines[0])) throw new Error(`${f.name} is an exported document; export from the source files`);
   // order: vision, structure, then the detail files in the order of Parts (ties and unnamed files by name)
   const structure = input.find((f) => base(f.name) === "rsb-structure.md");
   const order = structure ? partOrder(structure.text) : [];
@@ -223,7 +223,7 @@ export function publishFiles(input, opts = {}) {
     for (const m of clean(line).matchAll(TOKEN)) {
       const id = m[1].match(/^(.+?)-(\d+)(?:\.\d+)+$/);
       const d = id && gone.get(`${id[1]}-${id[2]}`);
-      if (d) problems.push(`${p.f.name} line ${i + 1}: cites ${m[1]}, which is in topic ${d.no}. ${d.name} of ${d.doc}, left out of the published document (${d.kind === "none" ? "None." : "Not supplied:"})`);
+      if (d) problems.push(`${p.f.name} line ${i + 1}: cites ${m[1]}, which is in topic ${d.no}. ${d.name} of ${d.doc}, left out of the exported document (${d.kind === "none" ? "None." : "Not supplied:"})`);
     }
   });
   if (problems.length) throw new Error(problems.join("\n"));
@@ -240,7 +240,7 @@ export function publishFiles(input, opts = {}) {
     let pre = kept.slice(0, first);
     if (fi === 0) {
       top = trimBlank(pre.map((k) => k.s));
-      // The published Status is the Vision's Blueprint status when it has one; its own Status line is then left out.
+      // The exported Status is the Vision's Blueprint status when it has one; its own Status line is then left out.
       if (top.some((l) => /^Blueprint status:/.test(l))) top = top.filter((l) => !/^Status:/.test(l)).map((l) => l.replace(/^Blueprint status:/, "Status:"));
     }
     else {
@@ -294,7 +294,7 @@ export function publishFiles(input, opts = {}) {
     else { tocSub++; toc.push(`${" ".repeat(olMark(tocTop).length)}${olMark(tocSub)}${label}`); }
   });
   const at = merged.indexOf(TOC);
-  const out = [PUBLISHED_MARKER, "", ...merged.slice(0, at), ...toc, ...merged.slice(at + 1)];
+  const out = [EXPORTED_MARKER, "", ...merged.slice(0, at), ...toc, ...merged.slice(at + 1)];
   while (isBlank(out.at(-1))) out.pop();
 
   // open questions, counted as the lint counts them
@@ -431,7 +431,7 @@ function cascade(cmd, rest, log, io) {
   for (const f of files) {
     f.before = fs.readFileSync(f.abs, "utf8");
     f.lines = rawLines(f.before);
-    if (hasMarker(bodyOf(f.lines[0] || ""))) die(`${f.name} is a condensed copy or a published document; edit the source files`);
+    if (hasMarker(bodyOf(f.lines[0] || ""))) die(`${f.name} is a condensed copy or an exported document; edit the source files`);
   }
   const before = lintRun(target);
   const beforeWarns = before.stdout.split("\n").filter((l) => l.startsWith("WARN "));
@@ -642,7 +642,7 @@ function cascade(cmd, rest, log, io) {
 export function run(argv, log = console.log, io = realIo) {
   const [cmd, ...rest] = argv;
   if (cmd === "insert" || cmd === "delete") return cascade(cmd, rest, log, io);
-  if (cmd !== "condense" && cmd !== "publish") die(`unknown subcommand: ${cmd}`);
+  if (cmd !== "condense" && cmd !== "export") die(`unknown subcommand: ${cmd}`);
   let out = null, force = false;
   const pos = [];
   for (let i = 0; i < rest.length; i++) {
@@ -664,7 +664,7 @@ export function run(argv, log = console.log, io = realIo) {
   if (rout === rin || (isDir && inside(rout, rin)) || inside(rin, rout)) die(`--out ${out} overlaps the input ${input}`);
   const ost = lstat(out);
   if (ost && ost.isSymbolicLink()) die(`--out ${out} is a symlink`);
-  if (cmd === "publish") return publish({ input, out, force, isDir, ost, log });
+  if (cmd === "export") return exportStack({ input, out, force, isDir, ost, log });
   if (isDir && ost && !ost.isDirectory()) die(`--out ${out} is a file; give a folder for a folder input`);
   if (!isDir && ost && ost.isDirectory()) die(`--out ${out} is a folder; give a file path for a file input`);
 
@@ -684,7 +684,7 @@ export function run(argv, log = console.log, io = realIo) {
   for (const f of files) {
     let text;
     try { text = fs.readFileSync(f.src, "utf8"); } catch (e) { die(`cannot read ${f.src}: ${e.code || e.message}`); }
-    if (hasPublished(split(text).lines[0])) die(`${f.src} is a published document; condense the source files`);
+    if (hasExported(split(text).lines[0])) die(`${f.src} is an exported document; condense the source files`);
     let r;
     try { r = condenseResult(text); } catch (e) { die(`${f.src}: ${e.message}`); }
     const dst = lstat(f.dest);
@@ -719,26 +719,26 @@ function stackNames(input) {
   return names;
 }
 
-function publish({ input, out, force, isDir, ost, log }) {
+function exportStack({ input, out, force, isDir, ost, log }) {
   if (ost && ost.isDirectory()) die(`--out ${out} is a folder; give a file path`);
   const srcs = isDir ? stackNames(input).map((n) => path.join(input, n)) : [input];
   const files = srcs.map((src) => {
     try { return { name: src, text: fs.readFileSync(src, "utf8") }; } catch (e) { die(`cannot read ${src}: ${e.code || e.message}`); }
   });
   let r;
-  try { r = publishFiles(files, { single: !isDir }); } catch (e) { die(e.message); }
+  try { r = exportFiles(files, { single: !isDir }); } catch (e) { die(e.message); }
   if (ost && !ost.isFile()) die(`${out} is not a file`);
   if (ost && !force) {
     let first = "";
     try { first = fs.readFileSync(out, "utf8").split(/\r?\n/, 1)[0]; } catch (e) { die(`cannot read ${out}: ${e.code || e.message}`); }
-    if (!hasMarker(first)) die(`${out} exists and is not a condensed copy or a published document; use --force to overwrite it`);
+    if (!hasMarker(first)) die(`${out} exists and is not a condensed copy or an exported document; use --force to overwrite it`);
   }
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
   fs.writeFileSync(out, r.text);
   for (const d of r.dropped) log(`dropped ${d.doc} ${d.no}. ${d.name}: ${d.text}`);
   for (const o of r.open) log(`open ${out} line ${o.line}: ${o.text}`);
   const a = r.dropped.filter((d) => d.kind === "none").length;
-  log(`published ${out}: ${r.files} file(s), dropped ${r.dropped.length} topic(s) (${a} None., ${r.dropped.length - a} Not supplied:), ${r.questions} open question(s) remain`);
+  log(`exported ${out}: ${r.files} file(s), dropped ${r.dropped.length} topic(s) (${a} None., ${r.dropped.length - a} Not supplied:), ${r.questions} open question(s) remain`);
 }
 
 export function main(argv) {

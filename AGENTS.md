@@ -8,13 +8,13 @@ Overview for people: [README.md](README.md).
 
 - Gate (templates, links, layout, all unit tests, strict example lints, version sync): `node gate.mjs`
 - Test (all): `npm test`
-- Test (single file): `node --test tests/<name>.test.mjs` (`riftspec-blueprints-lint`, `riftspec-blueprints-tool`, `riftspec-blueprints-publish`, `riftspec-blueprints-examples`, `version-check`, `links-check`, `gate`)
+- Test (single file): `node --test tests/<name>.test.mjs` (`riftspec-blueprints-lint`, `riftspec-blueprints-tool`, `riftspec-blueprints-publish`, `riftspec-blueprints-export`, `riftspec-blueprints-examples`, `version-check`, `links-check`, `gate`)
 - Lint worked examples (`--strict`):
   - `node skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs skills/riftspec-blueprints/references/riftspec-blueprints-example.md --strict`
   - `node skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs skills/riftspec-blueprints/references/riftspec-blueprints-example-todo-app --strict`
-  - `node skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs skills/riftspec-blueprints/references/riftspec-blueprints-example-rfp.md --strict`
-- Regenerate published To-Do App example (`docs/example-published.md`): `node skills/riftspec-blueprints/scripts/riftspec-blueprints.mjs publish skills/riftspec-blueprints/references/riftspec-blueprints-example-todo-app --out docs/example-published.md`
-- Tool CLI (`condense`, `publish`, `insert`, `delete`): `node skills/riftspec-blueprints/scripts/riftspec-blueprints.mjs <subcommand> ...` (reference: [docs/tool.md](docs/tool.md))
+  - `node skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs skills/riftspec-blueprints/references/riftspec-blueprints-example-library-booking.md --strict`
+- Regenerate exported To-Do App example (`docs/example-exported.md`): `node skills/riftspec-blueprints/scripts/riftspec-blueprints.mjs export skills/riftspec-blueprints/references/riftspec-blueprints-example-todo-app --out docs/example-exported.md`
+- Tool CLI (`condense`, `export`, `insert`, `delete`): `node skills/riftspec-blueprints/scripts/riftspec-blueprints.mjs <subcommand> ...` (reference: [docs/tool.md](docs/tool.md))
 - Lint CLI (`--strict`, `--impact <id>`, `--ids`): `node skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs ...` (reference: [docs/lint.md](docs/lint.md))
 
 Pre-flight: run `npm test` and `node gate.mjs` before every commit.
@@ -28,16 +28,19 @@ Node.js LTS 22 and 24 (`engines.node` is `>=22` in `package.json`), ES modules (
 - `skills/riftspec-blueprints/` — Single home of the distribute-ready skill and the only source:
   - `SKILL.md` — Skill entry point and step-by-step file loader instructions
   - `LICENSE` — MIT
-  - `references/` — Core guide (`riftspec-blueprints-guide.md`), per-layer guides (`riftspec-blueprints-guide-layer-{1,2,3}.md`), and worked examples (`riftspec-blueprints-example.md`, `riftspec-blueprints-example-todo-app/`, `riftspec-blueprints-example-rfp.md`)
+  - `references/` — Core guide (`riftspec-blueprints-guide.md`), per-layer guides (`riftspec-blueprints-guide-layer-{1,2,3}.md`), worked examples (`riftspec-blueprints-example.md`, `riftspec-blueprints-example-todo-app/`, `riftspec-blueprints-example-library-booking.md`), and publishing guide (`riftspec-blueprints-publish-guide.md`)
   - `assets/` — Full template (`riftspec-blueprints-template.md`) and per-layer cuts (`riftspec-blueprints-template-layer-{1,2,3}.md`)
   - `scripts/riftspec-blueprints-lint.mjs` — Blueprint linter (`--strict`, `--impact`, `--ids`)
-  - `scripts/riftspec-blueprints.mjs` — Blueprint tool (`condense`, `publish`, `insert`, `delete`)
-- `tests/` — Unit and integration test suites (`*.test.mjs`) for the linter, tool, publish output, worked examples manifest, version check, link check, and gate
+  - `scripts/riftspec-blueprints.mjs` — Blueprint tool (`condense`, `export`, `insert`, `delete`)
+  - `scripts/riftspec-blueprints-publish-inventory.mjs` & `scripts/riftspec-blueprints-publish-lint.mjs` — Publishing coverage inventory and prose/Word-safety linter
+- `tests/` — Unit and integration test suites (`*.test.mjs`) for the linter, tool, export concat output, prose publishing scripts, worked examples manifest, version check, link check, and gate
 - `scripts/version-check.mjs` — Verifies version consistency across the repository (run by `gate.mjs`)
 - `scripts/links-check.mjs` — Verifies relative links and heading anchors across all Markdown files (run by `gate.mjs`)
 - `docs/lint.md` — Reference documentation for `riftspec-blueprints-lint.mjs`
-- `docs/tool.md` — Reference documentation for `riftspec-blueprints.mjs` (`condense`, `publish`, `insert`, `delete`)
-- `docs/example-published.md` — Published single-document output of the To-Do App example
+- `docs/tool.md` — Reference documentation for `riftspec-blueprints.mjs` (`condense`, `export`, `insert`, `delete`)
+- `docs/publish.md` — Reference documentation for the `PUBLISH` workflow and publishing scripts
+- `docs/example-published.md` — Worked prose-first publication output generated via the `PUBLISH` workflow
+- `docs/example-exported.md` — Exported single-document concatenated output of the To-Do App example
 - `gate.mjs` — Root repository quality gate
 - `.claude-plugin/marketplace.json` — Claude Code plugin marketplace manifest
 
@@ -46,7 +49,7 @@ Node.js LTS 22 and 24 (`engines.node` is `>=22` in `package.json`), ES modules (
 - **Skill folder layout (`layoutCheck` in `gate.mjs`):** `skills/riftspec-blueprints/` holds exclusively `SKILL.md`, `LICENSE`, `references/`, `assets/`, and `scripts/`. No extra files or subdirectories are permitted, and `name` in `SKILL.md` frontmatter must equal `riftspec-blueprints`.
 - **Template cuts (`templateProblems` in `gate.mjs`):** `skills/riftspec-blueprints/assets/riftspec-blueprints-template.md` is the master template. Each `riftspec-blueprints-template-layer-{1,2,3}.md` file is a row-for-row cut of its matching `## Layer N:` section in the full template. Always edit `riftspec-blueprints-template.md` first, then update the matching layer cut so `node gate.mjs` passes.
 - **Single source of version (`scripts/version-check.mjs`):** The `Version:` line in `skills/riftspec-blueprints/references/riftspec-blueprints-guide.md` is the single source of truth and must match the top released heading in `CHANGELOG.md`, `package.json` (`version`), `skills/riftspec-blueprints/SKILL.md` (`metadata.version`), and `.claude-plugin/marketplace.json` (`metadata.version`).
-- **Worked examples & docs parity:** Every worked example in `skills/riftspec-blueprints/references/` is registered in `tests/riftspec-blueprints-examples.test.mjs` (`MANIFEST`) and must lint with `0` warnings under `--strict`. When changing a guide rule, template, or the To-Do App example, update the matching examples, `README.md`, `docs/lint.md`, `docs/tool.md`, and `docs/example-published.md` in the same change.
+- **Worked examples & docs parity:** Every worked example in `skills/riftspec-blueprints/references/` is registered in `tests/riftspec-blueprints-examples.test.mjs` (`MANIFEST`) and must lint with `0` warnings under `--strict`. When changing a guide rule, template, or the To-Do App example, update the matching examples, `README.md`, `docs/lint.md`, `docs/tool.md`, and `docs/example-exported.md` in the same change.
 - **Markdown link & command integrity (`linksCheck` in `gate.mjs`):** Every relative link and `#anchor` in every `.md` file must resolve, and every fenced `node <path>.mjs` command in `README.md` and `CONTRIBUTING.md` must point to an existing file relative to the repo root.
 
 ## Boundaries

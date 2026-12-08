@@ -1,10 +1,10 @@
 ---
 name: riftspec-blueprints
-description: "Author, lint, and publish 3-layer Riftspec Blueprint specs — describe any subject as three zoom layers (Vision, Structure, Detail) so a person or a model can make it from the documents. Use to write a blueprint by interviewing the owner and then writing the layers, for an RFP, software documentation, project steering, a standard, a policy or an idea; to review or audit an existing blueprint, layer by layer; or to build a subject (software, a document, a product, a plan) from a blueprint, asking the person wherever it says `Not supplied:`. Use when asked to document, specify, blueprint, plan, interview, review or build from a spec. Not for a quick note or a one-off answer."
+description: "Author, lint, export, and publish 3-layer Riftspec Blueprint specs — describe any subject as three zoom layers (Vision, Structure, Detail) so a person or a model can make it from the documents, export a blueprint stack into a single condensed file, or publish a blueprint and accompanying references into clean, prose-first publication Markdown (RFPs, whitepapers, executive briefs, or custom outlines) ready for Word or Google Docs. Use to write a blueprint by interviewing the owner and then writing the layers; to review or audit an existing blueprint, layer by layer; to build a subject from a blueprint, asking the person wherever it says `Not supplied:`; or to publish a blueprint into a human-readable prose write-up. Not for a quick note or a one-off answer."
 license: "MIT"
 compatibility: "Plain Markdown; only the scripts in scripts/ need a Node.js LTS"
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Riftspec Blueprints (three zoom layers for any subject)
@@ -14,8 +14,9 @@ Intent: describe a subject in layers, each holding one kind of content, so anyon
 ## Choose the workflow
 - AUTHOR: write a blueprint, or review one. The request says document, specify, blueprint, plan, review or audit.
 - BUILD: make the subject from a blueprint that exists. The request says build, make, implement or create from it.
-- A request for both runs AUTHOR first, then BUILD.
-- A subject without purpose and parts (a quick note, a one-off answer) needs neither.
+- PUBLISH: transform an existing blueprint (and any extra reference documents) into clean, prose-first publication Markdown (RFP, whitepaper, executive brief, or a user-supplied outline) ready for Word or Google Docs. (For raw single-file blueprint concatenation preserving IDs, run `scripts/riftspec-blueprints.mjs export` instead.)
+- A request for both runs AUTHOR first, then BUILD or PUBLISH.
+- A subject without purpose and parts (a quick note, a one-off answer) needs none of these.
 
 ## Files
 Load a file when its job comes up, and no sooner.
@@ -30,9 +31,12 @@ Load a file when its job comes up, and no sooner.
 | `assets/riftspec-blueprints-template-layer-1.md`, `assets/riftspec-blueprints-template-layer-2.md`, `assets/riftspec-blueprints-template-layer-3.md` | Starting one layer, one part's Detail, or a file of a stack in separate files. |
 | `references/riftspec-blueprints-example.md` | Unsure how Layers 1 and 2 look: a community garden, an idea. |
 | `references/riftspec-blueprints-example-todo-app/` | Unsure how all three layers look, or how a stack in separate files looks: a software product. |
-| `references/riftspec-blueprints-example-rfp.md` | Writing a spec for others to answer, such as an RFP: the issuer fixes the limits and leaves the means to the bidder. |
+| `references/riftspec-blueprints-example-library-booking.md` | Writing an open-means spec for others to answer: the issuer fixes the need, parts, and limits and leaves the means `Not supplied:`. |
+| `references/riftspec-blueprints-publish-guide.md` | Publishing a blueprint and reference documents into prose-first publication Markdown (whitepapers, executive briefs, proposals, RFPs, or custom outlines). |
 | `scripts/riftspec-blueprints-lint.mjs` | Linting a blueprint or folder, and the impact check. |
-| `scripts/riftspec-blueprints.mjs` | Condensing a blueprint for reading, publishing it as one document, or adding or deleting one list item with its cascade. |
+| `scripts/riftspec-blueprints.mjs` | Condensing a blueprint for reading, exporting it as one concatenated blueprint document, or adding or deleting one list item with its cascade. |
+| `scripts/riftspec-blueprints-publish-inventory.mjs` | Extracting a fact and `Not supplied:` coverage inventory from a blueprint and optional `--ref` external files before publishing prose. |
+| `scripts/riftspec-blueprints-publish-lint.mjs` | Checking a published prose Markdown document for leaked blueprint IDs/scaffolding, raw HTML, bad heading hierarchy, and numbered list walls. |
 | `LICENSE` | Never: MIT. |
 
 ## AUTHOR
@@ -54,6 +58,13 @@ The builder is an agent working with a person. The blueprint is the reference fo
 4. Check the result against the blueprint: each Layer 1 value scenario along its Layer 2 path, each Layer 3 rule and limit, each success measure. Use a test or a command where the subject allows one; for a document, a read-through against each rule. Report each by id. When the subject has tests of its own, run them against the build and report each failure by the id of the rule it breaks.
 5. When the blueprint contradicts itself, or the work shows an assumption is wrong (`If wrong:` says what moves), stop that part and tell the person. The blueprint changes only with the person's yes, and then gets the impact check (Limits).
 6. Report: what was built, what was checked and how, `Not supplied:` items still open, and the choices made in step 3. When the person answers a `Not supplied:`, offer to write the answer into the blueprint so it stays the source; the written answer gets the impact check (Limits).
+
+## PUBLISH
+Turn a verified blueprint (and any extra reference documents) into cohesive, human-presentable publication Markdown suitable for copying or importing into Microsoft Word or Google Docs.
+1. Run `node scripts/riftspec-blueprints-publish-inventory.mjs <blueprint.md or folder> [--ref <path>]...` to extract every `Not supplied:` blank, cost, risk, open concern, limit, and decision so nothing is dropped or invented.
+2. Load `references/riftspec-blueprints-publish-guide.md`. Follow any user-supplied outline verbatim; otherwise write cohesive, authoritative narrative prose tailored to the reader—never bold-lead bullet dumps or table-for-everything summaries. Keep Traceability Appendix off by default unless requested.
+3. Run `node scripts/riftspec-blueprints-publish-lint.mjs <published-file.md>` and resolve every finding until exit `0`.
+4. Review the finished draft against the inventory and source blueprint (in fresh context when a reviewer role is available) to confirm zero invented facts and zero dropped limits, risks, costs, or blanks.
 
 ## Limits
 - An agent works with a person: it asks, confirms and reports. It never settles an open question, or fills a `Not supplied:`, on its own.

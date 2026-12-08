@@ -1,6 +1,6 @@
 {
   "name": "riftspec-blueprints",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Riftspec Blueprints: a lightweight standard for describing any subject in three layers, with a lint script and one agent skill.",
   "license": "MIT",
   "homepage": "https://riftspec.com",
@@ -19,6 +19,6 @@
     "riftspec-blueprints-lint": "skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs"
   },
   "scripts": {
-    "test": "node --test tests/riftspec-blueprints-lint.test.mjs tests/riftspec-blueprints-tool.test.mjs tests/riftspec-blueprints-publish.test.mjs tests/riftspec-blueprints-examples.test.mjs tests/version-check.test.mjs tests/links-check.test.mjs tests/gate.test.mjs"
+    "test": "node --test tests/riftspec-blueprints-lint.test.mjs tests/riftspec-blueprints-tool.test.mjs tests/riftspec-blueprints-export.test.mjs tests/riftspec-blueprints-publish.test.mjs tests/riftspec-blueprints-examples.test.mjs tests/version-check.test.mjs tests/links-check.test.mjs tests/gate.test.mjs"
   }
 }

@@ -250,7 +250,7 @@ test("tool: usage and exit codes", () => {
 
 const examples = [
   ["garden", path.join(refs, "riftspec-blueprints-example.md")],
-  ["rfp", path.join(refs, "riftspec-blueprints-example-rfp.md")],
+  ["library-booking", path.join(refs, "riftspec-blueprints-example-library-booking.md")],
   ["todo app", path.join(refs, "riftspec-blueprints-example-todo-app")],
 ];
 const filesOf = (p) => (fs.statSync(p).isDirectory() ? fs.readdirSync(p).filter((n) => /^rsb-.+\.md$/.test(n)).map((n) => path.join(p, n)) : [p]);
@@ -491,7 +491,7 @@ test("cascade: refusals: unknown id, sole item, condensed input, one past the en
   assert.equal(kRun(["delete", "vision-6.2", "@", "--out", "x"]).code, 2);
   assert.equal(kRun(["insert", "vision-6.2", "@", "--ack", "x"]).code, 2);
   assert.equal(kRun(["condense", "@", "--apply", "--out", "o.md"]).code, 2);
-  assert.equal(kRun(["publish", "@", "--text", "t", "--out", "o.md"]).code, 2);
+  assert.equal(kRun(["export", "@", "--text", "t", "--out", "o.md"]).code, 2);
   assert.equal(kRun(["delete", "vision-6.2", "@"], K.replace("2. **B:**", "5. **B:**")).code, 2);
   tmp((dir) => { put(dir, "real.md", K); fs.symlinkSync(path.join(dir, "real.md"), path.join(dir, "link.md")); assert.equal(cli("delete", "vision-6.2", path.join(dir, "link.md")).code, 2); });
 });

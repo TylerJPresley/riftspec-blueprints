@@ -2,6 +2,12 @@
 
 This changelog records releases of Riftspec Blueprints. The `Version:` line of `skills/riftspec-blueprints/references/riftspec-blueprints-guide.md` is the single source of the version, and the owner chooses release tags.
 
+## 0.2.0
+
+- Renamed the single-file blueprint concatenation subcommand in `riftspec-blueprints.mjs` from `publish` to `export` (and moved its To-Do App output to `docs/example-exported.md`) so **export** consistently means concatenated blueprint output and **publish** means human-readable prose publication.
+- Added the `PUBLISH` workflow to `skills/riftspec-blueprints/` with prose-first publishing guide (`riftspec-blueprints-publish-guide.md`), side-by-side To-Do App worked publication example (`docs/example-published.md`), zero-dependency `riftspec-blueprints-publish-inventory.mjs` and `riftspec-blueprints-publish-lint.mjs` scripts, and `docs/publish.md`.
+- Renamed `riftspec-blueprints-example-rfp.md` to `riftspec-blueprints-example-library-booking.md` so the open-means example uses neutral domain naming.
+
 ## 0.1.0
 
 Initial public beta release of Riftspec Blueprints.

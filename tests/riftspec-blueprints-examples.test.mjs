@@ -44,7 +44,7 @@ const MANIFEST = {
       "WebSocket", "JavaScript", "TypeScript", "Swift", "Kotlin", "React", "token",
       "tokens", "bcrypt", "TLS", "OAuth", "cron", "queue", "iOS", "Android", "browser"],
   },
-  "riftspec-blueprints-example-rfp.md": {
+  "riftspec-blueprints-example-library-booking.md": {
     full: false,
     layer3: true,
     // An RFP gives Detail only where the town fixes a limit or a rule, and leaves
@@ -1473,7 +1473,7 @@ test("guide files: no removed file name appears in skills/, tests/, gate.mjs or 
 test("every shipped example reports its INFO status line", () => {
   const want = {
     "riftspec-blueprints-example.md": "INFO status: Draft",
-    "riftspec-blueprints-example-rfp.md": "INFO status: Review",
+    "riftspec-blueprints-example-library-booking.md": "INFO status: Review",
     "riftspec-blueprints-example-todo-app": "INFO status: blueprint Review; vision Approved; structure Approved; " +
       ["access", "ledger", "folders", "timing", "notifier", "presence"].map((p) => `detail.${p} Review`).join("; "),
   };
@@ -1489,7 +1489,7 @@ test("every shipped example reports its INFO status line", () => {
 test("every shipped example carries Version: 0.1.0 as the first metadata line under its title", () => {
   const files = [
     "riftspec-blueprints-example.md",
-    "riftspec-blueprints-example-rfp.md",
+    "riftspec-blueprints-example-library-booking.md",
     path.join("riftspec-blueprints-example-todo-app", "rsb-vision.md"),
   ];
   for (const f of files) {

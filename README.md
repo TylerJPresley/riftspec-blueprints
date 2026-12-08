@@ -80,8 +80,12 @@ The skill folder is the single home of the standard. SKILL.md tells an agent whi
 | Layer 2 template | [skills/riftspec-blueprints/assets/riftspec-blueprints-template-layer-2.md](skills/riftspec-blueprints/assets/riftspec-blueprints-template-layer-2.md) | Blank Layer 2 only. | Starting Layer 2 alone or Layer 2 of a separate-file stack. |
 | Layer 3 template | [skills/riftspec-blueprints/assets/riftspec-blueprints-template-layer-3.md](skills/riftspec-blueprints/assets/riftspec-blueprints-template-layer-3.md) | Blank entries for one part's Detail. | Starting Layer 3 for one or more parts. |
 | Lint script | [skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs](skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs) | Checks layer structure, topic order, ids, costs, risks, concerns and assumptions. Run it on a document or folder. | Checking a blueprint for warnings. |
-| Condense and publish tool | [skills/riftspec-blueprints/scripts/riftspec-blueprints.mjs](skills/riftspec-blueprints/scripts/riftspec-blueprints.mjs) | Writes a condensed copy of a stack (topics that read None. left out), or publishes it as one document with a table of contents; `insert` and `delete` add or remove one list item and cascade the new ids and every citation through the stack. | Reading or sending a short form of a stack, or sending one document. |
-| Published to-do example | [docs/example-published.md](docs/example-published.md) | The to-do app example published as one document with a table of contents. | Seeing what a published blueprint looks like. |
+| Condense and export tool | [skills/riftspec-blueprints/scripts/riftspec-blueprints.mjs](skills/riftspec-blueprints/scripts/riftspec-blueprints.mjs) | Writes a condensed copy of a stack (topics that read None. left out), or exports it as one concatenated blueprint document with a table of contents; `insert` and `delete` add or remove one list item and cascade the new ids and every citation through the stack. | Reading or exporting a single-file blueprint bundle. |
+| Publishing guide | [skills/riftspec-blueprints/references/riftspec-blueprints-publish-guide.md](skills/riftspec-blueprints/references/riftspec-blueprints-publish-guide.md) | Prose-first guide for publishing blueprints and references into Word/Google Docs–ready Markdown (whitepapers, executive briefs, proposals, RFPs, or custom outlines). | Publishing a blueprint as a human-readable technical write-up. |
+| Publishing scripts | [riftspec-blueprints-publish-inventory.mjs](skills/riftspec-blueprints/scripts/riftspec-blueprints-publish-inventory.mjs) & [riftspec-blueprints-publish-lint.mjs](skills/riftspec-blueprints/scripts/riftspec-blueprints-publish-lint.mjs) | Extracts a coverage inventory (`Not supplied:`, costs, risks, limits, decisions, `--ref` files) before drafting, and checks the published prose document for leaked blueprint syntax and Word/Docs hazards. | Before and after publishing a prose document. |
+| Exported blueprint concat | [docs/example-exported.md](docs/example-exported.md) | The to-do app example concatenated as one blueprint document with a table of contents (`riftspec-blueprints.mjs export`). | Seeing what raw single-file export produces. |
+| Published prose document | [docs/example-published.md](docs/example-published.md) | Worked prose-first technical write-up generated via the `PUBLISH` workflow (Word/Google Docs–ready narrative, lint-verified). | Seeing what a human-readable published prose document looks like. |
+| Publish reference | [docs/publish.md](docs/publish.md) | How to run the `PUBLISH` workflow, example prompts, CLI commands, and before/after links. | Publishing a blueprint into a human-readable prose write-up. |
 | Lint reference | [docs/lint.md](docs/lint.md) | What each lint check does, how to run it with `--strict` and `--impact`, and exit codes. | Understanding lint output or running it in a gate. |
 
 ### Worked examples
@@ -90,9 +94,9 @@ The skill folder is the single home of the standard. SKILL.md tells an agent whi
 |---------|------|---------------|
 | Community garden (idea) | [skills/riftspec-blueprints/references/riftspec-blueprints-example.md](skills/riftspec-blueprints/references/riftspec-blueprints-example.md) | An idea with Vision and Structure only, no Detail or construction. Shows how to write when it is still a shared vision before anyone builds. |
 | To-do app (software) | [skills/riftspec-blueprints/references/riftspec-blueprints-example-todo-app/](skills/riftspec-blueprints/references/riftspec-blueprints-example-todo-app/) | All three layers, written as separate files. Shows how value ids flow from Layer 1 through paths in Layer 2 to rules in Layer 3. Shows how to write Construction for each part with means and limits. A `README.md` in the folder explains what to notice. |
-| Library booking (RFP) | [skills/riftspec-blueprints/references/riftspec-blueprints-example-rfp.md](skills/riftspec-blueprints/references/riftspec-blueprints-example-rfp.md) | A spec for others to answer: the issuer fixes the need, parts and limits, and the bidder fills the means. Shows how to leave Detail open and mark it `Not supplied:` for the bidder to fill. |
+| Library booking (open-means spec) | [skills/riftspec-blueprints/references/riftspec-blueprints-example-library-booking.md](skills/riftspec-blueprints/references/riftspec-blueprints-example-library-booking.md) | An open-means spec for others to answer: the issuer fixes the need, parts and limits, and leaves the means open. Shows how to leave Detail open and mark it `Not supplied:` for the implementer or vendor to fill. |
 
-See [docs/example-published.md](docs/example-published.md) for the to-do app published as one document, showing what the publish tool produces.
+Compare the To-Do App blueprint across both outputs: [docs/example-exported.md](docs/example-exported.md) (single-file exported concat) and [docs/example-published.md](docs/example-published.md) (prose-first published document).
 
 ## Install
 
@@ -121,6 +125,8 @@ Quickstart: install the skill (see Install), then ask your agent using one of th
 
 > Use the Riftspec Blueprints skill to build the [part] part from [blueprint file or folder]. Ask me wherever the blueprint says `Not supplied:`.
 
+> Use the Riftspec Blueprints skill (`PUBLISH`) to transform [blueprint file or folder] and [optional reference docs] into cohesive, prose-first publication Markdown (RFP, whitepaper, executive brief, or custom outline) ready for Word or Google Docs.
+
 A project says where its blueprints live with a line in its `AGENTS.md`, in any section, and fixes the form with a second line. The line below is the default directory, so a project that wants it writes nothing.
 
 ```
@@ -143,7 +149,7 @@ Lint a folder as a whole: a lone Detail file draws layer warnings because it has
 
 See [docs/lint.md](docs/lint.md) for what each check does, how to use `--strict` to fail on warnings, and how to use `--impact <id>` to find what a change reaches.
 
-To read or send a short form of a stack, write a condensed copy that leaves out each topic that reads `None.`. To send one document, publish the stack: it condenses, merges the files and adds a table of contents. See [docs/tool.md](docs/tool.md).
+To read or send a short form of a stack, write a condensed copy that leaves out each topic that reads `None.`. To concatenate a stack into one blueprint file, export it: it condenses, merges the files and adds a table of contents. See [docs/tool.md](docs/tool.md). To publish a blueprint and supporting references as cohesive, human-presentable prose (RFP, whitepaper, executive brief, or custom company outline) ready for Word or Google Docs, use the `PUBLISH` workflow in [docs/publish.md](docs/publish.md).
 
 ## Contributing
 

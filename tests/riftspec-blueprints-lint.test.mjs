@@ -636,7 +636,7 @@ test("cost-shape: an empty document with None. topics lints clean under --strict
 
 test("concern-shape: the three examples lint clean under --strict", () => {
   const dir = path.join(here, "..", "skills", "riftspec-blueprints", "references");
-  const files = ["riftspec-blueprints-example.md", "riftspec-blueprints-example-todo-app", "riftspec-blueprints-example-rfp.md"];
+  const files = ["riftspec-blueprints-example.md", "riftspec-blueprints-example-todo-app", "riftspec-blueprints-example-library-booking.md"];
   assert.equal(files.length, 3);
   for (const f of files) {
     assert.equal(fs.existsSync(path.join(dir, f)), true, f);
@@ -2499,11 +2499,11 @@ test("count-ref: a match across two lines is not read, and a view and text befor
   assert.equal(lintText("# T\n\nThe last risk is high.\n\n" + L1 + L2).lines.filter((l) => l.startsWith("WARN count-ref:")).length, 1);
   assert.equal(lintText(L1 + L2 + L3 + "## View: Flow\n\n1. The previous scenario ends here.\n").lines.filter((l) => l.startsWith("WARN count-ref:")).length, 1);
 });
-test("count-ref: the examples, the templates and the published example draw none", () => {
+test("count-ref: the examples, the templates and the exported example draw none", () => {
   const refs = path.join(here, "..", "skills", "riftspec-blueprints", "references");
-  for (const n of ["riftspec-blueprints-example.md", "riftspec-blueprints-example-rfp.md", "riftspec-blueprints-example-todo-app"]) assert.deepEqual(warns(run(path.join(refs, n)), "count-ref"), [], n);
+  for (const n of ["riftspec-blueprints-example.md", "riftspec-blueprints-example-library-booking.md", "riftspec-blueprints-example-todo-app"]) assert.deepEqual(warns(run(path.join(refs, n)), "count-ref"), [], n);
   for (const n of fs.readdirSync(path.join(here, "..", "skills", "riftspec-blueprints", "assets"))) assert.deepEqual(warns(run(path.join(here, "..", "skills", "riftspec-blueprints", "assets", n)), "count-ref"), [], n);
-  assert.deepEqual(warns(run(path.join(here, "..", "docs", "example-published.md")), "count-ref"), []);
+  assert.deepEqual(warns(run(path.join(here, "..", "docs", "example-exported.md")), "count-ref"), []);
 });
 
 // ids: --ids lists each defined id with its file and lines (docs/lint.md, Use --ids).

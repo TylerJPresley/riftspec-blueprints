@@ -28,7 +28,7 @@ The lint takes the path you give it and does not read `AGENTS.md`; an agent reso
 
 The guide and SKILL.md write script paths as `scripts/...`, meaning the scripts folder of the skill. This document writes them from the repository root, `skills/riftspec-blueprints/scripts/...`.
 
-To write a condensed copy of a stack, or to publish it as one document, see [tool.md](tool.md).
+To write a condensed copy of a stack, or to export it as one document, see [tool.md](tool.md).
 
 ## Output
 
@@ -347,7 +347,7 @@ These are observed, not promised: a maker may rely on the contract in the bluepr
 - `Blueprint status:` in a Structure or Detail file is value-checked (`status` warning when invalid) but never reported in the INFO line.
 - With duplicate `Status:` or `Blueprint status:` lines, the first is the one reported in the INFO line; every line is still value-checked.
 - A `Status:` line inside a code fence in the top matter is read as a status.
-- `publish` copies an invalid Blueprint status unchecked.
+- `export` copies an invalid Blueprint status unchecked.
 - `Status: Not supplied: x` draws a `status` warning and also counts toward `INFO not-supplied`.
 - Lowercase key `status:` is silently ignored.
 

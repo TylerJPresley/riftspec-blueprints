@@ -119,6 +119,7 @@ function templateProblems() {
 }
 
 const LINT = 'skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs';
+const PUBLISH_LINT = 'skills/riftspec-blueprints/scripts/riftspec-blueprints-publish-lint.mjs';
 const REFS = 'skills/riftspec-blueprints/references';
 const CHECKS = [
   ['templates', templateProblems],
@@ -126,6 +127,7 @@ const CHECKS = [
   ['layout', layoutCheck],
   ['lint tests', process.execPath, ['--test', 'tests/riftspec-blueprints-lint.test.mjs']],
   ['tool tests', process.execPath, ['--test', 'tests/riftspec-blueprints-tool.test.mjs']],
+  ['export tests', process.execPath, ['--test', 'tests/riftspec-blueprints-export.test.mjs']],
   ['publish tests', process.execPath, ['--test', 'tests/riftspec-blueprints-publish.test.mjs']],
   ['examples tests', process.execPath, ['--test', 'tests/riftspec-blueprints-examples.test.mjs']],
   ['version check tests', process.execPath, ['--test', 'tests/version-check.test.mjs']],
@@ -133,7 +135,8 @@ const CHECKS = [
   ['gate tests', process.execPath, ['--test', 'tests/gate.test.mjs']],
   ['example lint: garden', process.execPath, [LINT, `${REFS}/riftspec-blueprints-example.md`, '--strict']],
   ['example lint: todo app', process.execPath, [LINT, `${REFS}/riftspec-blueprints-example-todo-app`, '--strict']],
-  ['example lint: RFP', process.execPath, [LINT, `${REFS}/riftspec-blueprints-example-rfp.md`, '--strict']],
+  ['example lint: library booking', process.execPath, [LINT, `${REFS}/riftspec-blueprints-example-library-booking.md`, '--strict']],
+  ['publish lint: example-published', process.execPath, [PUBLISH_LINT, 'docs/example-published.md']],
   ['version', versionCheck],
 ];
 
