@@ -2,14 +2,14 @@
   "name": "riftspec-blueprints",
   "owner": { "name": "Tyler J Presley" },
   "metadata": {
-    "description": "Riftspec Blueprints: a lightweight standard for describing any subject, at any scale, in three layers.",
+    "description": "Riftspec Blueprints: a lightweight requirements dependency graph in plain Markdown across three zoom layers (Vision, Structure, Detail).",
     "version": "0.2.0"
   },
   "plugins": [
     {
       "name": "riftspec-blueprints",
-      "description": "One agent skill: riftspec-blueprints interviews the owner and fills a blueprint layer by layer.",
-      "homepage": "https://riftspec.com",
+      "description": "Author, lint, impact-trace, export, and publish 3-layer Riftspec Blueprints (Vision, Structure, Detail) with explicit Not supplied: gaps and clean prose output for Word and Google Docs.",
+      "homepage": "https://riftspec.com/blueprints/",
       "source": "./",
       "strict": false,
       "skills": ["./skills/riftspec-blueprints"]
