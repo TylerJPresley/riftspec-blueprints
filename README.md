@@ -100,18 +100,15 @@ Compare the To-Do App blueprint across both outputs: [docs/example-exported.md](
 
 ## Install
 
-Riftspec Blueprints ships as one agent skill in `skills/riftspec-blueprints`.
+Riftspec Blueprints ships as a standalone agent skill in `skills/riftspec-blueprints/`. Clone the repository and copy that folder into your agent's skills directory (for example, `~/.claude/skills/` or `.agents/skills/`):
 
-To install with Claude Code:
-
+```bash
+git clone https://github.com/TylerJPresley/riftspec-blueprints.git
+mkdir -p ~/.claude/skills
+cp -r riftspec-blueprints/skills/riftspec-blueprints ~/.claude/skills/
 ```
-/plugin marketplace add TylerJPresley/riftspec-blueprints
-/plugin install riftspec-blueprints@riftspec-blueprints
-```
 
-Alternatively, copy `skills/riftspec-blueprints/` by hand into your agent's skills folder (for example, `~/.claude/skills/` or `.agents/skills/`).
-
-The lint script requires Node.js 22 or later.
+The lint and CLI scripts require Node.js 22 or later.
 
 ## Usage
 

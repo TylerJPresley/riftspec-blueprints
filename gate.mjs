@@ -43,7 +43,7 @@ function linksCheck() {
   return problems;
 }
 
-// --- version check (fn): guide Version equals the top released CHANGELOG heading, package.json, marketplace.json and the skill's metadata ---
+// --- version check (fn): guide Version equals the top released CHANGELOG heading, package.json and the skill's metadata ---
 const versionCheck = () => versionProblems(root);
 
 // --- layout check (fn): the skill folder holds exactly SKILL.md, LICENSE, references/, assets/, scripts/; name equals folder ---

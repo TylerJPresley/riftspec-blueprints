@@ -42,13 +42,12 @@ Node.js LTS 22 and 24 (`engines.node` is `>=22` in `package.json`), ES modules (
 - `docs/example-published.md` — Worked prose-first publication output generated via the `PUBLISH` workflow
 - `docs/example-exported.md` — Exported single-document concatenated output of the To-Do App example
 - `gate.mjs` — Root repository quality gate
-- `.claude-plugin/marketplace.json` — Claude Code plugin marketplace manifest
 
 ## Conventions
 
 - **Skill folder layout (`layoutCheck` in `gate.mjs`):** `skills/riftspec-blueprints/` holds exclusively `SKILL.md`, `LICENSE`, `references/`, `assets/`, and `scripts/`. No extra files or subdirectories are permitted, and `name` in `SKILL.md` frontmatter must equal `riftspec-blueprints`.
 - **Template cuts (`templateProblems` in `gate.mjs`):** `skills/riftspec-blueprints/assets/riftspec-blueprints-template.md` is the master template. Each `riftspec-blueprints-template-layer-{1,2,3}.md` file is a row-for-row cut of its matching `## Layer N:` section in the full template. Always edit `riftspec-blueprints-template.md` first, then update the matching layer cut so `node gate.mjs` passes.
-- **Single source of version (`scripts/version-check.mjs`):** The `Version:` line in `skills/riftspec-blueprints/references/riftspec-blueprints-guide.md` is the single source of truth and must match the top released heading in `CHANGELOG.md`, `package.json` (`version`), `skills/riftspec-blueprints/SKILL.md` (`metadata.version`), and `.claude-plugin/marketplace.json` (`metadata.version`).
+- **Single source of version (`scripts/version-check.mjs`):** The `Version:` line in `skills/riftspec-blueprints/references/riftspec-blueprints-guide.md` is the single source of truth and must match the top released heading in `CHANGELOG.md`, `package.json` (`version`), and `skills/riftspec-blueprints/SKILL.md` (`metadata.version`).
 - **Worked examples & docs parity:** Every worked example in `skills/riftspec-blueprints/references/` is registered in `tests/riftspec-blueprints-examples.test.mjs` (`MANIFEST`) and must lint with `0` warnings under `--strict`. When changing a guide rule, template, or the To-Do App example, update the matching examples, `README.md`, `docs/lint.md`, `docs/tool.md`, and `docs/example-exported.md` in the same change.
 - **Markdown link & command integrity (`linksCheck` in `gate.mjs`):** Every relative link and `#anchor` in every `.md` file must resolve, and every fenced `node <path>.mjs` command in `README.md` and `CONTRIBUTING.md` must point to an existing file relative to the repo root.
 
@@ -64,7 +63,6 @@ Node.js LTS 22 and 24 (`engines.node` is `>=22` in `package.json`), ES modules (
 
 - Changing the standard's rules or topics (propose it as a standard change issue first; build agreement before coding).
 - Changing the licence.
-- Changing `.claude-plugin/marketplace.json`.
 - Adding a file to the skill folder.
 
 ### Never

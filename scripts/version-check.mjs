@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // version-check.mjs: the guide's Version line is the single source of the version.
 // versionProblems(root) returns problem strings; empty means every copy agrees:
-// the top released CHANGELOG heading, package.json, .claude-plugin/marketplace.json and the skill's metadata version.
+// the top released CHANGELOG heading, package.json and the skill's metadata version.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -36,14 +36,6 @@ export function versionProblems(root) {
     if (!existsSync(p)) { problems.push(`${f} is missing`); continue; }
     const m = readFileSync(p, 'utf8').match(/^\s+version:\s*"?([^"\s]+)"?\s*$/m);
     if (!m || m[1] !== version) problems.push(`${f} version ${m ? m[1] : 'missing'} does not equal guide Version ${version}`);
-  }
-
-  const mp = join(root, '.claude-plugin', 'marketplace.json');
-  if (!existsSync(mp)) problems.push(`.claude-plugin/marketplace.json is missing`);
-  else {
-    let mv;
-    try { mv = JSON.parse(readFileSync(mp, 'utf8'))?.metadata?.version; } catch { mv = undefined; }
-    if (mv !== version) problems.push(`.claude-plugin/marketplace.json metadata.version ${mv} does not equal guide Version ${version}`);
   }
   return problems;
 }
