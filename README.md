@@ -4,7 +4,7 @@
 
 A lightweight requirements dependency graph in plain Markdown: describe any subject in three zoom layers (Vision, Structure, Detail), mark unknowns explicitly, and cascade changes mechanically.
 
-Website: <https://riftspec.com>
+Version: `0.2.1` (Public Beta) · Website: <https://riftspec.com/blueprints/> · Feedback: [GitHub Issues](https://github.com/TylerJPresley/riftspec-blueprints/issues)
 
 ## Table of Contents
 
@@ -86,6 +86,7 @@ The skill folder is the single home of the standard. SKILL.md tells an agent whi
 | Exported blueprint concat | [docs/example-exported.md](docs/example-exported.md) | The to-do app example concatenated as one blueprint document with a table of contents (`riftspec-blueprints.mjs export`). | Seeing what raw single-file export produces. |
 | Published prose document | [docs/example-published.md](docs/example-published.md) | Worked prose-first technical write-up generated via the `PUBLISH` workflow (Word/Google Docs–ready narrative, lint-verified). | Seeing what a human-readable published prose document looks like. |
 | Publish reference | [docs/publish.md](docs/publish.md) | How to run the `PUBLISH` workflow, example prompts, CLI commands, and before/after links. | Publishing a blueprint into a human-readable prose write-up. |
+| Tool reference | [docs/tool.md](docs/tool.md) | How `condense`, `export`, `insert`, and `delete` work, TOC rules, and exit codes. | Condensing, exporting, or editing numbered items safely. |
 | Lint reference | [docs/lint.md](docs/lint.md) | What each lint check does, how to run it with `--strict` and `--impact`, and exit codes. | Understanding lint output or running it in a gate. |
 
 ### Worked examples
@@ -150,7 +151,7 @@ To read or send a short form of a stack, write a condensed copy that leaves out 
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the human workflow and the rules that bind contributors. See [AGENTS.md](AGENTS.md) for agent execution rules.
+Riftspec Blueprints is a one-person Public Beta looking for honest feedback. Open a [GitHub Issue](https://github.com/TylerJPresley/riftspec-blueprints/issues) for bugs, friction, or standard proposals. See [CONTRIBUTING.md](CONTRIBUTING.md) for the human workflow and the rules that bind contributors. See [AGENTS.md](AGENTS.md) for agent execution rules.
 
 ## License
 

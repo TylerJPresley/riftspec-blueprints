@@ -4,6 +4,10 @@ This changelog records releases of Riftspec Blueprints. The `Version:` line of `
 
 ## Unreleased
 
+- Removed the Claude plugin marketplace manifest and switched install docs to manual `skills/riftspec-blueprints/` copy.
+
+## 0.2.1
+
 - Added append-only / deprecation guidance for external citations in `riftspec-blueprints-guide.md` and `README.md`, and sharpened README positioning around the continuous requirements dependency graph, Mermaid diagram support, and explicit boundaries.
 
 ## 0.2.0

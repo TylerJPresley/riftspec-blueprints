@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use Riftspec Blueprints, please cite it as below."
 title: "Riftspec Blueprints"
-version: "0.1.0"
+version: "0.2.1"
 license: MIT
 type: software
 authors:
@@ -9,5 +9,5 @@ authors:
     given-names: "Tyler"
     website: "https://github.com/TylerJPresley"
 repository-code: "https://github.com/TylerJPresley/riftspec-blueprints"
-url: "https://riftspec.com"
+url: "https://riftspec.com/blueprints/"
 abstract: "Riftspec Blueprints is a lightweight standard for describing any subject, at any scale, in three layers: Vision (why it exists), Structure (its parts and where they meet), and Detail (how one part does its job). Each layer zooms into one element of the layer before it and holds one kind of content."

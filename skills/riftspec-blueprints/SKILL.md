@@ -4,7 +4,7 @@ description: "Author, lint, export, and publish 3-layer Riftspec Blueprint specs
 license: "MIT"
 compatibility: "Plain Markdown; only the scripts in scripts/ need a Node.js LTS"
 metadata:
-  version: "0.2.0"
+  version: "0.2.1"
 ---
 
 # Riftspec Blueprints (three zoom layers for any subject)

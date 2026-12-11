@@ -117,7 +117,7 @@ Fires when a fenced block with language `mermaid` has no `Key:` in the `Title:` 
 
 Silent when:
 - The diagram is not mermaid, or has no fenced block
-- The `Title:` line exists but contains no `Key:` marker
+- No `Title:` line precedes the block (`diagram-title` fires instead), or the `Title:` line contains `Key:`
 
 #### Check: `ring`
 
@@ -490,7 +490,7 @@ For example, `--impact vision-3.9` on a folder where `structure-6.1` cites the u
 ```
 WARN impact: vision-3.9 is not defined in t
 vision-3.9
-  d1  rsb-structure.md line 50  Layer 2 > Scenario paths  structure-6.1  6.1. Realizes vision-3.9. Given the keeper has a commitment in mind, when they w...
+  d1  rsb-structure.md line 50  Layer 2 > Scenario paths  structure-6.1  Realizes vision-3.9. Given the keeper has a commitment in mind, when they write...
 INFO impact: 1 element(s) reached, deepest 1
 ```
 
