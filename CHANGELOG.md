@@ -2,6 +2,10 @@
 
 This changelog records releases of Riftspec Blueprints. The `Version:` line of `skills/riftspec-blueprints/references/riftspec-blueprints-guide.md` is the single source of the version, and the owner chooses release tags.
 
+## Unreleased
+
+- Added append-only / deprecation guidance for external citations in `riftspec-blueprints-guide.md` and `README.md`, and sharpened README positioning around the continuous requirements dependency graph, Mermaid diagram support, and explicit boundaries.
+
 ## 0.2.0
 
 - Renamed the single-file blueprint concatenation subcommand in `riftspec-blueprints.mjs` from `publish` to `export` (and moved its To-Do App output to `docs/example-exported.md`) so **export** consistently means concatenated blueprint output and **publish** means human-readable prose publication.

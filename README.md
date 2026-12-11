@@ -2,7 +2,7 @@
 
 **AI agents:** start with [AGENTS.md](AGENTS.md) for commands, project map and rules.
 
-A lightweight standard for describing any subject in three zoom layers: Vision, Structure and Detail.
+A lightweight requirements dependency graph in plain Markdown: describe any subject in three zoom layers (Vision, Structure, Detail), mark unknowns explicitly, and cascade changes mechanically.
 
 Website: <https://riftspec.com>
 
@@ -26,9 +26,9 @@ Website: <https://riftspec.com>
 
 Riftspec Blueprints solves the problem that documents for a project usually grow without a shape. Vision, the parts, the rules and the fine points end up mixed together, new ideas pile onto whatever page is nearest, and the next person or model cannot tell what is settled or where to look.
 
-Riftspec Blueprints describes any subject in three layers: Vision (why it exists), Structure (its parts and where they meet), and Detail (how one part does its job). Use it for spec-driven development, RFPs, software documentation, project steering, standards, policies and ideas. Anyone, or any model, can build the subject from the documents without asking, and a lint script checks them mechanically.
+Riftspec Blueprints describes any subject in three layers: Vision (why it exists), Structure (its parts and where they meet), and Detail (how one part does its job). Use it for spec-driven development, technical proposals, software documentation, project steering, standards, policies, and ideas. Treat the blueprint as a **living steering wheel**, not a one-time upfront freeze: whenever requirements move, you edit the blueprint first and run `--impact <id>` so downstream paths and rules cascade mechanically.
 
-Each of the three layers has a fixed place for each kind of content, so a model knows where to look instead of searching or guessing. Layered inward-only references let a model load only the layers it needs; a change to Detail does not reach the layers above it. One set of layers works for any subject, at any scale, and content belongs in one layer, so it is easy to spot what is out of place.
+Each layer has a fixed home for each kind of content—including per-layer `Decisions` (with mandatory `Reason:`) and optional Mermaid diagrams (lint-checked for `Title:` and keys)—so humans and models know where to look without guessing. **What it is not:** Riftspec Blueprints is an intent and requirements dependency graph, not a replacement for OpenAPI schemas, database migrations, or operational runbooks—link out to those artifacts where appropriate.
 
 ### The three layers
 
@@ -46,7 +46,7 @@ Each layer rests on the layers above it. A change to Vision reaches every layer 
 
 - Fill top down. Settle Vision before Structure, then Detail. Any unknown fact is marked `Not supplied:` and never invented (core guide, section "How the layers depend on each other").
 
-- Changes cascade top down. When Vision changes, every path in Structure and every rule in Detail that cites it reopens and must be settled. Find each with `node skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs --impact <id> <blueprint>` (core guide, section "How the layers depend on each other"). Adding or deleting a list item shifts the ids after it; `riftspec-blueprints.mjs insert` and `delete` preview the impact and rewritten citations by default; pass `--apply` to write the changes (and pass `--ack <handle>` to acknowledge an unresolved citation of a deleted item; a change that adds a lint warning is refused) (core guide, section "How to fill it out").
+- Changes cascade top down. When Vision changes, every path in Structure and every rule in Detail that cites it reopens and must be settled. Find each with `node skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs --impact <id> <blueprint>` (core guide, section "How the layers depend on each other"). Adding or deleting a list item shifts the ids after it; `riftspec-blueprints.mjs insert` and `delete` preview the impact and rewritten citations by default; pass `--apply` to write the changes (and pass `--ack <handle>` to acknowledge an unresolved citation of a deleted item; a change that adds a lint warning is refused) (core guide, section "How to fill it out"). Once an approved blueprint is cited externally in PRs or issue trackers, prefer appending new items and marking retired ones `(Deprecated: ...)` so external ids never shift.
 
 - Every layer holds costs, risks and open concerns. Every list is a Markdown ordered list, and an item is cited by its id, its topic's number and its place (`8.1`) with the document in front (`vision-8.1`, `structure-8.2`), so a change to one reopens answers that cite it. An unsettled question is an Open Concern with who raised it (core guide, section "Element types").
 
