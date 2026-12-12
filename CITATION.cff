@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use Riftspec Blueprints, please cite it as below."
 title: "Riftspec Blueprints"
-version: "0.2.1"
+version: "0.3.0"
 license: MIT
 type: software
 authors:

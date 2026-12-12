@@ -4,7 +4,7 @@
 
 A lightweight requirements dependency graph in plain Markdown: describe any subject in three zoom layers (Vision, Structure, Detail), mark unknowns explicitly, and cascade changes mechanically.
 
-Version: `0.2.1` (Public Beta) · Website: <https://riftspec.com/blueprints/> · Feedback: [GitHub Issues](https://github.com/TylerJPresley/riftspec-blueprints/issues)
+Version: `0.3.0` (Public Beta) · Website: <https://riftspec.com/blueprints/> · Feedback: [GitHub Issues](https://github.com/TylerJPresley/riftspec-blueprints/issues)
 
 ## Table of Contents
 

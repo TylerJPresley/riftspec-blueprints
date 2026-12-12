@@ -4,6 +4,8 @@ This changelog records releases of Riftspec Blueprints. The `Version:` line of `
 
 ## Unreleased
 
+## 0.3.0
+
 - Renamed Layer 1 Topic 2 from `Target audience` to `Actors and outsiders` across the linter, tool, templates, guides, worked examples, exported example, and tests so the heading matches the `(actor)` and `(outsider)` entries inside it.
 - Removed the Claude plugin marketplace manifest and switched install docs to manual `skills/riftspec-blueprints/` copy.
 

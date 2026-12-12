@@ -1,6 +1,6 @@
 # Riftspec Blueprints
 
-Version: 0.2.1
+Version: 0.3.0
 Status: Draft
 
 A Riftspec Blueprints stack describes any subject, at any scale, in three layers. Every layer zooms into one element of the layer before it. The layers are the same everywhere; only the content changes. This is a guide, not a strict template: use what fits the subject, and leave out a layer it does not need.
