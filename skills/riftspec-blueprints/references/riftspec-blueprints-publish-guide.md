@@ -24,8 +24,8 @@ The goal is a refined document a human can read cover to cover—or paste straig
 
 A Riftspec Blueprint is engineered for linting and impact tracing, not executive reading. Rewrite its raw structures into natural narrative:
 
-- **Need & Focus → Overview and Scope:** Open with cohesive paragraphs explaining the problem, who it serves, what the system delivers, and what remains explicitly outside scope.
-- **Target Audience & Parts → Architectural Narrative:** Introduce users, external dependencies, and system components in flowing paragraphs, explaining how each part interacts with the others and why boundaries exist.
+- **Need & Focus → Overview and Scope:** Open with cohesive paragraphs explaining the problem, who faces it, what the system delivers, and what remains explicitly outside scope.
+- **Actors, Outsiders & Parts → Architectural Narrative:** Introduce actors, external dependencies, and system components in flowing paragraphs, explaining how each part interacts with the others and why boundaries exist.
 - **Value (`Given/when/then`), Scenario Paths & Rules → Capability Subsections:** Group related behaviors into dedicated prose subsections (one per component or capability area) written in clear, active-voice sentences covering both normal operation and failure or concurrency rules. Never dump raw `Given/when/then` lists into the body.
 - **Limits & Qualities → Mandatory Standards & Constraints:** State every threshold, privacy boundary, access rule, and operational invariant explicitly in authoritative prose, keeping every hard limit verbatim without rounding, softening, or inventing numbers.
 - **Costs, Risks & Decisions → Economics, Governance & Assumptions:** Weave funding structure, decision rationale, working assumptions, and risk mitigations into clear paragraphs that explain *why* choices were made.

@@ -65,9 +65,9 @@ test("edge: empty file", () => {
 });
 
 test("edge: None. plus other text", () => {
-  const keep = { Need: "None.\n\nBut also this.", "Target audience": "- None.", Value: "**None.**", Focus: "None", "Success measures": "```\nNone.\n```", Vocabulary: "none." };
+  const keep = { Need: "None.\n\nBut also this.", "Actors and outsiders": "- None.", Value: "**None.**", Focus: "None", "Success measures": "```\nNone.\n```", Vocabulary: "none." };
   const c = condenseText(doc(keep));
-  for (const n of ["Need", "Target audience", "Value", "Focus", "Success measures", "Vocabulary"]) assert.ok(topicNames(c).includes(n), n);
+  for (const n of ["Need", "Actors and outsiders", "Value", "Focus", "Success measures", "Vocabulary"]) assert.ok(topicNames(c).includes(n), n);
   assert.ok(!topicNames(c).includes("Qualities and constraints"));
   assert.ok(c.includes("None.\n\nBut also this."));
 });
@@ -153,11 +153,11 @@ test("edge: edit after condense", () => {
 });
 
 test("edge: fences and views", () => {
-  const fenced = "# C\n\n" + L1 + "### 1. Need\n\n```\n### 2. Target audience\n\nNone.\n```\n\n### 2. Target audience\n\nNone.\n\n### 3. Value\n\nTitle: x\n\n~~~\n## Layer 2: Structure\n~~~\n\n" + L2 + "### 1. Parts\n\nP.\n\n## View: Flow\n\n### 1. Need\n\nNone.\n";
+  const fenced = "# C\n\n" + L1 + "### 1. Need\n\n```\n### 2. Actors and outsiders\n\nNone.\n```\n\n### 2. Actors and outsiders\n\nNone.\n\n### 3. Value\n\nTitle: x\n\n~~~\n## Layer 2: Structure\n~~~\n\n" + L2 + "### 1. Parts\n\nP.\n\n## View: Flow\n\n### 1. Need\n\nNone.\n";
   const c = condenseText(fenced);
-  assert.ok(c.includes("```\n### 2. Target audience\n\nNone.\n```"));
+  assert.ok(c.includes("```\n### 2. Actors and outsiders\n\nNone.\n```"));
   assert.ok(c.includes("## View: Flow\n\n### 1. Need\n\nNone.\n"), "a view is untouched");
-  assert.ok(!c.includes("\n### 2. Target audience\n\nNone.\n\n### 3."));
+  assert.ok(!c.includes("\n### 2. Actors and outsiders\n\nNone.\n\n### 3."));
   assert.ok(c.includes("### 3. Value"));
 });
 
@@ -289,17 +289,17 @@ test("span rule: the lint and the tool carry the same clean line", () => {
 });
 
 test("fence: a four-backtick fence in condense keeps an inner three-backtick row as content", () => {
-  const t = "# C\n\n" + L1 + "### 1. Need\n\n````\n```\n### 2. Target audience\n\nNone.\n````\n\n### 2. Target audience\n\nNone.\n\n### 3. Value\n\nN.\n\n" + L2 + "### 1. Parts\n\nP.\n";
+  const t = "# C\n\n" + L1 + "### 1. Need\n\n````\n```\n### 2. Actors and outsiders\n\nNone.\n````\n\n### 2. Actors and outsiders\n\nNone.\n\n### 3. Value\n\nN.\n\n" + L2 + "### 1. Parts\n\nP.\n";
   const c = condenseText(t);
-  assert.ok(c.includes("````\n```\n### 2. Target audience\n\nNone.\n````"), "the fenced heading stays");
-  assert.ok(!c.includes("\n### 2. Target audience\n\nNone.\n\n### 3."), "the real None. topic is dropped");
+  assert.ok(c.includes("````\n```\n### 2. Actors and outsiders\n\nNone.\n````"), "the fenced heading stays");
+  assert.ok(!c.includes("\n### 2. Actors and outsiders\n\nNone.\n\n### 3."), "the real None. topic is dropped");
 });
 
 test("fence: a backtick row with a backtick after the run is text in condense", () => {
-  const t = "# C\n\n" + L1 + "### 1. Need\n\n```x``` more\n\n### 2. Target audience\n\nNone.\n\n### 3. Value\n\nN.\n\n" + L2 + "### 1. Parts\n\nP.\n";
+  const t = "# C\n\n" + L1 + "### 1. Need\n\n```x``` more\n\n### 2. Actors and outsiders\n\nNone.\n\n### 3. Value\n\nN.\n\n" + L2 + "### 1. Parts\n\nP.\n";
   const c = condenseText(t);
   assert.ok(c.includes("```x``` more"));
-  assert.ok(!c.includes("### 2. Target audience"), "the topic after the text row is read and dropped");
+  assert.ok(!c.includes("### 2. Actors and outsiders"), "the topic after the text row is read and dropped");
 });
 
 test("fence: the lint and the tool carry the same fenceOpen and fenceCloses lines", () => {
@@ -312,7 +312,7 @@ test("fence: the lint and the tool carry the same fenceOpen and fenceCloses line
 });
 
 test("fence: an indented fence is read by the tool like the lint reads it", () => {
-  const t = "# C\n\n" + L1 + "### 1. Need\n\nN.\n\n- Item:\n\n    ```\n### 5. Success measures\n\nNone.\n\n### 6. Qualities and constraints\n\nNone.\n    ```\n\n### 2. Target audience\n\nN.\n\n" + L2 + "### 1. Parts\n\nP.\n";
+  const t = "# C\n\n" + L1 + "### 1. Need\n\nN.\n\n- Item:\n\n    ```\n### 5. Success measures\n\nNone.\n\n### 6. Qualities and constraints\n\nNone.\n    ```\n\n### 2. Actors and outsiders\n\nN.\n\n" + L2 + "### 1. Parts\n\nP.\n";
   const c = condenseText(t);
   assert.ok(c.includes("    ```\n### 5. Success measures\n\nNone.\n\n### 6. Qualities and constraints\n\nNone.\n    ```"), "the rows inside an indented fence stay unchanged");
 });

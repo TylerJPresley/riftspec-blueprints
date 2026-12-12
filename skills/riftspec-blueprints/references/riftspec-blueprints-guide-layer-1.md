@@ -4,12 +4,12 @@ Load while interviewing for, writing or checking Layer 1.
 - **Scope and shows:** the whole subject. It shows the subject, its actors and its outsiders.
 - **Intent:** what the subject is for, stated before any design.
 - **Audience:** anyone who needs to know why the subject exists, including those who will make it.
-- **Success:** Given someone who has never seen the subject, when they read this layer, then they can say what need it addresses, who it serves, and how success would be measured.
+- **Success:** Given someone who has never seen the subject, when they read this layer, then they can say what need it addresses, its actors and outsiders, and how success would be measured.
 - **Written:** always.
 - **Holds:** intent only: no code, commands, exact strings or schemas; those are Detail.
 - **Contents:**
   1. **Need**
-  2. **Target audience**
+  2. **Actors and outsiders**
   3. **Value**
   4. **Focus**
   5. **Success measures**
@@ -31,33 +31,33 @@ Load while interviewing for, writing or checking Layer 1.
       - Mistake: stating the solution ("people need an app") as the need. A need is true whether or not the subject exists.
     - **Ask the owner:** what problem exists, who has it, and what happens without a solution? Follow-up: how often, how bad. Not supplied: the reason or background the owner did not give.
     - **Check:**
-      - [ ] Is the need stated in terms its target audience would recognise?
-  - **Target audience**
+      - [ ] Is the need stated in terms the actors would recognise?
+  - **Actors and outsiders**
     - **How to write it:**
-      - For: says who has the need, so value and success are judged by the right people.
+      - For: says who has the need and who or what else acts on the subject, so value and success are judged by the right players.
       - Write: one list item per kind of person or outsider (`vision-2.1`, `vision-2.2`), or a short paragraph that names each kind. Name it, say whether it is an actor or an outsider (beside its name, once for a list of one kind, or plainly in its sentence), and say what it wants or does. Include everyone with a stake.
       - Example:
         1. **The keeper (actor):** a person managing their own commitments, who adds things through the day on whatever device is at hand.
         2. **The clock and calendar (outsider):** the passage of time, against which "due" is judged.
       - Mistake: naming only the main user. Those who share, pay for, run or are affected by the subject are listed too.
-    - **Ask the owner:** who uses it, how many people, in which roles, and who pays? Follow-up: smallest and largest group. Not supplied: counts or payer.
+    - **Ask the owner:** who uses it, how many people, in which roles, who pays, and what outside systems or bodies does it depend on? Follow-up: smallest and largest group, and any other party with a stake. Not supplied: counts, payer or outsider.
     - **Check:**
-      - [ ] Is the target audience named, with anyone else who has a stake?
+      - [ ] Are the actors and outsiders named, with anyone else who has a stake?
   - **Value**
     - **How to write it:**
-      - For: shows what the subject gives each audience, as scenarios that the layers below trace.
-      - Write: one scenario per line, Given, when, then, from the audience's side. Always Given, when, then, so the layers below can trace it. Each is one list item, and its id (`vision-3.1`, `vision-3.2`, ...) is how Layer 2 paths and Layer 3 rules say they realize it.
+      - For: shows what the subject gives each actor, as scenarios that the layers below trace.
+      - Write: one scenario per line, Given, when, then, from the actor's side. Always Given, when, then, so the layers below can trace it. Each is one list item, and its id (`vision-3.1`, `vision-3.2`, ...) is how Layer 2 paths and Layer 3 rules say they realize it.
       - Example:
         1. Given the keeper has a commitment in mind, when they write it down in a few seconds, then it is saved and shows up as something to do.
         2. Given some commitments have a day or time they are due, when the keeper looks, then they see what is due today and what is overdue, in due order.
-      - Mistake: describing how the subject works ("the app stores tasks in lists") instead of what the audience gets.
-    - **Ask the owner:** what does each audience gain? Follow-up: what would they lose without it. Not supplied: the gain for a group.
+      - Mistake: describing how the subject works ("the app stores tasks in lists") instead of what the actor gets.
+    - **Ask the owner:** what does each actor gain? Follow-up: what would they lose without it. Not supplied: the gain for an actor.
     - **Check:**
       - [ ] Is the value written as key scenarios?
   - **Focus**
     - **How to write it:**
       - For: draws the line around what the subject sets out to cover, so the work stays inside it.
-      - Write: say what the subject covers in a sentence, then what it leaves out, in the audience's terms.
+      - Write: say what the subject covers in a sentence, then what it leaves out, in the actors' terms.
       - Example:
         - The app covers capturing commitments quickly, grouping them, judging what is due, and alerting the keeper.
         - It does not cover note-taking, long documents or project planning with dependencies.
@@ -68,7 +68,7 @@ Load while interviewing for, writing or checking Layer 1.
   - **Success measures**
     - **How to write it:**
       - For: says how we would know the subject works, so "done" can be checked.
-      - Write: one checkable statement per list item (`vision-5.1`, `vision-5.2`), each tied to a value scenario or a quality where one applies, by its full id (`vision-3.1`). Give a number, or the observable result in the audience's terms (it stops, it fits, it can be lifted). A Layer 3 Limit can set the number such a result needs; write `Not supplied: <the agreed limit>` where nobody has set it.
+      - Write: one checkable statement per list item (`vision-5.1`, `vision-5.2`), each tied to a value scenario or a quality where one applies, by its full id (`vision-3.1`). Give a number, or the observable result in the actors' terms (it stops, it fits, it can be lifted). A Layer 3 Limit can set the number such a result needs; write `Not supplied: <the agreed limit>` where nobody has set it.
       - Example:
         1. A commitment is captured in under five seconds from the moment the keeper decides to add it.
         2. A change made on one device is visible on another within a few seconds, without the keeper doing anything.
@@ -79,7 +79,7 @@ Load while interviewing for, writing or checking Layer 1.
   - **Qualities and constraints**
     - **How to write it:**
       - For: states what must hold for the whole subject and the limits it works within, so every part inherits them.
-      - Write: one list item per quality (`vision-6.1`, `vision-6.2`), its name first where it has one, with what it means in the audience's terms. State each constraint (cost, time, rules) with where it comes from. Layer 3 Limits give each quality its checkable share. Write in bold the name of each quality a Layer 3 Limit cites; the lint reads a Limit's citation against the bold names. A Limit cites a quality by its bold name or by its id (`vision-6.1`); the id lets `--impact` reach the Limit. When two qualities pull apart, say which wins.
+      - Write: one list item per quality (`vision-6.1`, `vision-6.2`), its name first where it has one, with what it means in the actors' terms. State each constraint (cost, time, rules) with where it comes from. Layer 3 Limits give each quality its checkable share. Write in bold the name of each quality a Layer 3 Limit cites; the lint reads a Limit's citation against the bold names. A Limit cites a quality by its bold name or by its id (`vision-6.1`); the id lets `--impact` reach the Limit. When two qualities pull apart, say which wins.
       - Example:
         1. **Durable:** once the app says a commitment is saved, it survives a closed app and a lost connection.
         2. **Running cost:** it stays within what the maintainer can fund, as set by the maintainer's budget.
@@ -137,7 +137,7 @@ Load while interviewing for, writing or checking Layer 1.
       - Write: one list item per assumption (such as `vision-11.1`). Give `Basis:` (why we think so) and `If wrong:` (what would change). Keep both labels in the assumption's own item, on its line or on lines indented under it, with no blank line between them. Write `Not supplied: <what is needed>` for a fact nobody has given. When there are none, write `None.`
       - Example:
         1. Most keepers hold hundreds, not millions, of live commitments. Basis: personal task-keeping, not archival storage. If wrong: the durable and prompt qualities would need stricter limits.
-        2. The keeper reaches the app on devices they already own. Basis: the audience is one person managing personal commitments, not a managed fleet. If wrong: the reachable-anywhere quality would be re-weighed.
+        2. The keeper reaches the app on devices they already own. Basis: the keeper is one person managing personal commitments, not a managed fleet. If wrong: the reachable-anywhere quality would be re-weighed.
       - Mistake: a choice written as an assumption, or an assumption with no reason. An assumption says why we think so and what would change if it is wrong; a choice goes under Decisions.
     - **Ask the owner:** Not asked. Filled from confirmed read-backs and the maker's choices.
     - **Check:**

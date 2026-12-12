@@ -8,20 +8,20 @@ Blueprint status: Draft
 
 ## Layer 1: Vision
 
-Scope: the whole [subject], its [audiences], and what lies beyond it.
+Scope: the whole [subject], its [actors and outsiders], and what lies beyond it.
 
 ### 1. Need
 
 [Who] has [the problem]. Today [what they do about it, if anything]. [What it costs them.]
 
-### 2. Target audience
+### 2. Actors and outsiders
 
-1. **[Audience] (actor):** [who they are, how many, what they want].
+1. **[Actor] (actor):** [who they are, how many, what they want].
 2. **[Other party] (outsider):** [who they are and why they matter].
 
 ### 3. Value
 
-1. Given [an audience in a situation], when [they act], then [what they get].
+1. Given [an actor in a situation], when [they act], then [what they get].
 2. Given [...], when [...], then [...].
 
 ### 4. Focus
@@ -35,7 +35,7 @@ The [subject] covers [what is in]. It does not cover [what is out].
 
 ### 6. Qualities and constraints (optional)
 
-1. **[Quality]:** [what must hold, in the audience's terms].
+1. **[Quality]:** [what must hold, in the actors' terms].
 2. **[Constraint]:** [the limit], set by [its source].
 
 ### 7. Vocabulary (optional)

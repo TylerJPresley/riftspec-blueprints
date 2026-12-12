@@ -58,7 +58,8 @@ test("scope-line", () => {
 
 test("topic-order: unknown and out of order; omission and unnumbered allowed", () => {
   assert.equal(warns(lintText(L1 + L2 + "### 1. Parts\n### 2. Seams between parts\n### 3. Assumptions\n### 4. Decisions\n### Diagrams\n"), "topic-order").length, 0);
-  assert.equal(warns(lintText(L1 + "### 1. Need\n### 2. Value\n### 3. Target audience\n" + L2), "topic-order").length, 1);
+  assert.equal(warns(lintText(L1 + "### 1. Need\n### 2. Value\n### 3. Actors and outsiders\n" + L2), "topic-order").length, 1);
+  assert.equal(warns(lintText(L1 + "### 2. Target audience\n" + L2), "topic-order").length, 1);
   assert.equal(warns(lintText(L1 + "### 1. Needs\n" + L2), "topic-order").length, 1);
   assert.equal(warns(lintText(L1 + "### 1. Parts\n" + L2), "topic-order").length, 1);
 });
@@ -103,7 +104,7 @@ const todoApp = path.join(here, "..", "skills", "riftspec-blueprints", "referenc
 const L3 = "## Layer 3: Detail\n\nScope: one part.\n\n";
 // Topics for fixtures: fxT writes the named topics in order, each None. unless given content.
 const fxT = (h, names, have = {}, start = 1) => names.map((n, i) => `${h} ${i + start}. ${n}\n\n${have[n] ?? "None."}\n`).join("\n");
-const T1 = ["Need", "Target audience", "Value", "Focus", "Success measures", "Qualities and constraints", "Vocabulary", "Costs", "Risks", "Open Concerns", "Assumptions", "Decisions"];
+const T1 = ["Need", "Actors and outsiders", "Value", "Focus", "Success measures", "Qualities and constraints", "Vocabulary", "Costs", "Risks", "Open Concerns", "Assumptions", "Decisions"];
 const T2 = ["Parts", "Standing", "Seams between parts", "Seams with the outside", "Shared things", "Scenario paths", "Costs", "Risks", "Open Concerns", "Assumptions", "Decisions"];
 const T3 = ["Responsibility", "Concepts and states", "Seams", "Rules", "Inside", "Limits", "Construction", "Costs", "Risks", "Open Concerns", "Assumptions", "Decisions"];
 
@@ -440,7 +441,7 @@ test("reasons-ids: items without labels or gap still warn; complete item passes"
 // --- costs and risks topics (plan costs-risks-topics, step 2) -------------
 const mk = (o = {}) => {
   const d = { c1: "None.", r1: "None.", o1: "None.", c2: "None.", r2: "None.", o2: "None.", c3: "None.", r3: "None.", o3: "None.", ...o };
-  return "## Layer 1: Vision\n\nScope: all.\n\n### 1. Need\n\nA need.\n\n### 2. Target audience\n\nMembers.\n\n### 3. Value\n\n1. Given a, when b, then c.\n\n### 4. Focus\n\nSheds.\n\n### 5. Success measures\n\nNone.\n\n### 6. Qualities and constraints\n\nNone.\n\n### 7. Vocabulary\n\nNone.\n\n" +
+  return "## Layer 1: Vision\n\nScope: all.\n\n### 1. Need\n\nA need.\n\n### 2. Actors and outsiders\n\nMembers.\n\n### 3. Value\n\n1. Given a, when b, then c.\n\n### 4. Focus\n\nSheds.\n\n### 5. Success measures\n\nNone.\n\n### 6. Qualities and constraints\n\nNone.\n\n### 7. Vocabulary\n\nNone.\n\n" +
     `### 8. Costs\n\n${d.c1}\n\n### 9. Risks\n\n${d.r1}\n\n### 10. Open Concerns\n\n${d.o1}\n\n### 11. Assumptions\n\n1. Fact. Basis: b. If wrong: w.\n\n### 12. Decisions\n\n1. Choice. Reason: r.\n\n` +
     "## Layer 2: Structure\n\nScope: all.\n\n### 1. Parts\n\nP.\n\n### 2. Standing\n\nNone.\n\n### 3. Seams between parts\n\nNone.\n\n### 4. Seams with the outside\n\nNone.\n\n### 5. Shared things\n\nNone.\n\n### 6. Scenario paths\n\n1. Realizes vision-3.1. Given a, when b, then c.\n\n" +
     `### 7. Costs\n\n${d.c2}\n\n### 8. Risks\n\n${d.r2}\n\n### 9. Open Concerns\n\n${d.o2}\n\n### 10. Assumptions\n\nNone.\n\n### 11. Decisions\n\n1. Choice. Reason: r.\n\n` +
@@ -662,7 +663,7 @@ test("missing-topic: a written layer that lacks a topic warns once for each, and
   // Layer 1 with only Need and Decisions lacks the other ten, one warning each, in guide order, at the layer heading.
   const w = tw(L1 + "### 1. Need\n\nN.\n\n### 2. Decisions\n\nNone.\n\n" + L2 + full2);
   assert.equal(w.length, 10);
-  assert.match(w[0], /^WARN topics: topic 'Target audience' is missing in Layer 1 \(line 1\)$/);
+  assert.match(w[0], /^WARN topics: topic 'Actors and outsiders' is missing in Layer 1 \(line 1\)$/);
   assert.match(w.at(-1), /topic 'Assumptions' is missing in Layer 1/);
   assert.equal(lintText(L1 + "### 1. Need\n\nN.\n\n" + L2 + full2, "--strict").code, 1);
   // A topic whose name is only close does not count; Layer 2 names its own missing topic.
@@ -2045,7 +2046,7 @@ test("limit-quality: a Limit that cites a quality Layer 1 does not name warns on
   assert.deepEqual(lq(lqDoc("pROMPT")), []);
   assert.deepEqual(lq(lqDoc("Prompt", ["Prompt  Fast", "Durable"]).replace("(Layer 1, Prompt)", "(Layer 1, prompt fast)")), []);
   assert.deepEqual(lq(lqDoc("Costs")), []);
-  assert.deepEqual(lq(lqDoc("Target audience")), []);
+  assert.deepEqual(lq(lqDoc("Actors and outsiders")), []);
   assert.deepEqual(lq(lqDoc("Not supplied: which quality")), []);
   // the last citation counts; an element with no citation is silent; a table row and a Rules item are not read
   assert.equal(lq(lqDoc("Speedy").replace("(Layer 1, Speedy)", "(Layer 1, Prompt) and (Layer 1, Speedy)")).length, 1);

@@ -11,7 +11,7 @@ This is a worked blueprint for a software product: an app where a person keeps t
 
 1. [Layer 1: Vision](#layer-1-vision)
    1. [1. Need](#1-need)
-   2. [2. Target audience](#2-target-audience)
+   2. [2. Actors and outsiders](#2-actors-and-outsiders)
    3. [3. Value](#3-value)
    4. [4. Focus](#4-focus)
    5. [5. Success measures](#5-success-measures)
@@ -51,7 +51,7 @@ Scope: the whole app, its people and the things beyond it that it leans on.
 
 A person carries many small commitments in their head: things to do today, things due later, things that belong to work and things that belong to home. Held only in memory, a commitment is forgotten until it is late, and the person cannot tell at a glance what needs doing now. They want a trusted place to put every commitment, grouped the way they think about it, that tells them what is due and lets them reach it wherever they are.
 
-### 2. Target audience
+### 2. Actors and outsiders
 
 1. **The keeper (actor):** a person managing their own commitments, who adds things through the day on whatever device is at hand and wants to see what is due without hunting.
 2. **A household or team member (actor):** a person who shares a grouping of commitments with the keeper and adds to or completes items in it.
@@ -115,7 +115,7 @@ The app covers capturing commitments quickly, grouping them, judging what is due
 
 ### 11. Assumptions
 
-1. The keeper reaches the app through devices they already own, over an ordinary consumer connection that is sometimes absent. Basis: the audience is a single person managing personal commitments, not an enterprise fleet. If wrong: the offline and reachable-anywhere qualities would be re-weighed.
+1. The keeper reaches the app through devices they already own, over an ordinary consumer connection that is sometimes absent. Basis: the keeper is a single person managing personal commitments, not an enterprise fleet. If wrong: the offline and reachable-anywhere qualities would be re-weighed.
 2. Most keepers hold hundreds, not millions, of live commitments. Basis: personal task-keeping, not archival storage. If wrong: the prompt and durable qualities would need stricter limits.
 
 ### 12. Decisions

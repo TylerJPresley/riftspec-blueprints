@@ -15,7 +15,7 @@ Scope: the whole room booking service, its patrons and staff, and the outside bo
 
 The town library has meeting rooms that residents want to use for study groups, clubs and small events. In the council's account, a resident today must ask at the desk or phone during opening hours, and staff keep the bookings on paper. The council says rooms are sometimes promised twice, residents do not know what is free, and staff spend desk time on questions a resident could settle alone. The town wants a service that lets residents book rooms themselves and lets staff see and manage the use.
 
-### 2. Target audience
+### 2. Actors and outsiders
 
 1. **Patrons (actor):** residents of the town who want a room for a set time.
 2. **Library staff (actor):** the people who run the desk, keep the rooms ready and hold events of their own.

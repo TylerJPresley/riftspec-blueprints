@@ -235,7 +235,7 @@ test("export: empty file and no layer heading", () => {
 test("export: None. and Not supplied: mixed", () => {
   const o1 = {
     Need: "None.\n\nMore text.",
-    "Target audience": "- None.",
+    "Actors and outsiders": "- None.",
     Value: "Not supplied: x.\n\n1. Item.",
     Focus: "Not supplied: a.\n\nNone.",
     "Success measures": "- Not supplied: a\n  wrapped continuation.",
@@ -250,7 +250,7 @@ test("export: None. and Not supplied: mixed", () => {
   const t = pub({ "club.md": doc(o1, {}, {}) }).text;
   const l1 = t.slice(t.indexOf("## Layer 1: Vision"), t.indexOf("## Layer 2: Structure"));
   const kept = [...l1.matchAll(/^### \d+\. (.+)$/gm)].map((m) => m[1]);
-  assert.deepEqual(kept, ["Need", "Target audience", "Value", "Focus", "Success measures", "Vocabulary"]);
+  assert.deepEqual(kept, ["Need", "Actors and outsiders", "Value", "Focus", "Success measures", "Vocabulary"]);
   assert.ok(t.includes("## Layer 2: Structure\n\nScope: all.\n"), "a layer with every topic dropped keeps its heading and Scope");
 });
 

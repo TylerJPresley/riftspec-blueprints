@@ -22,7 +22,7 @@ way to agree who tends what. Today each household either goes without or travels
 far to an allotment, and the street has no common place that brings neighbours
 together over something they make.
 
-### 2. Target audience
+### 2. Actors and outsiders
 
 1. The households on the street who want to grow food (the members).
 2. Neighbours on the street who do not join but live beside the ground.
