@@ -1,6 +1,6 @@
 # Verify a Riftspec Blueprints document
 
-The lint script checks the structure of Riftspec Blueprints documents mechanically. It flags structural problems and counts cells marked `Not supplied:`.
+The lint script checks the structure of Riftspec Blueprints documents mechanically. It flags structural problems and counts blanks marked `Not supplied:`.
 
 ## Run the lint
 
@@ -241,7 +241,7 @@ Fires when an item's place or text is wrong:
 - An item whose text starts with a number (`6.1.`) or a full id (`vision-6.1.`). The message is `the item starts with '<text>'; the list gives its number, so write the item without it`.
 - The same id twice in one document, which only a repeated topic can cause.
 - A Layer 3 item in an entry whose slug does not match a part in Layer 2 Parts.
-- A part name in Layer 2 Parts that is not one word (letters, digits, underscores).
+- A part name in Layer 2 Parts that is not one word (letters and digits).
 
 A `## View: <Name>` section is a document of its own for ids. Its items take the id `view.<name>-<place>`, the name in lower case (`view.lifecycle-1`), and a nested list extends it (`view.lifecycle-2.1`); the whole section is one list, so its items count 1, 2, 3 across it. A view name that is not one word of letters and digits draws `view name '<Name>' is not one word`; two views with one name draw the repeated-id warning. A view may cite the ids of any layer, and no part is shut out; a layer that cites a view id draws `id-ref` (outward).
 
@@ -330,7 +330,7 @@ When a structural fault occurs, Lint repairs nothing and only warns on the fault
 
 `INFO status:` appears when the document(s) have a `Status:` or `Blueprint status:` line in the top matter (before the first `##` heading). `Version:` and `Parent:` lines never cause it. For a single document, the line reads `INFO status: <value>` (printing the `Status:` value when both `Status:` and `Blueprint status:` lines are present; a `Blueprint status:` line in a single document is validated for its value and, when no `Status:` line is present, is reported in the INFO line; when both lines are present the `Status:` value prints). For a folder, the line reads `INFO status: blueprint <v>; vision <v>; structure <v>; detail.<part> <v>` with `-` replacing `<v>` when a document has no Status line. Both lines are reported if both are present in a folder's Vision file.
 
-`INFO not-supplied: N` means N cells are marked `Not supplied:` and are ready to be asked for. In a folder, the count excludes metadata lines (`Version:`, `Status:`, `Blueprint status:`, `Parent:`) in the top matter; in a single document, these lines are counted if they contain `Not supplied:`. The count is one per occurrence of the text `Not supplied:` outside code spans and fenced blocks, counted on every non-blank line outside fenced blocks that does not start with `## ` (the `# ` title line, Scope: lines, `###` topic headings and content lines all count; every `## ` line is skipped, including `## View: ...` and `## Contents`). A line with multiple occurrences counts each one. The `INFO status:` line appears before this one when status lines exist.
+`INFO not-supplied: N` means N blanks are marked `Not supplied:` and are ready to be asked for. In a folder, the count excludes metadata lines (`Version:`, `Status:`, `Blueprint status:`, `Parent:`) in the top matter; in a single document, these lines are counted if they contain `Not supplied:`. The count is one per occurrence of the text `Not supplied:` outside code spans and fenced blocks, counted on every non-blank line outside fenced blocks that does not start with `## ` (the `# ` title line, Scope: lines, `###` topic headings and content lines all count; every `## ` line is skipped, including `## View: ...` and `## Contents`). A line with multiple occurrences counts each one. The `INFO status:` line appears before this one when status lines exist.
 
 The last lines of the lint on the to-do example, a folder whose `rsb-vision.md` has `Blueprint status: Review` and whose files carry `Status:` lines:
 
@@ -488,7 +488,7 @@ INFO impact: <count> element(s) reached, deepest <depth>
 For example, `--impact vision-3.9` on a folder where `structure-6.1` cites the undefined `vision-3.9`:
 
 ```
-WARN impact: vision-3.9 is not defined in t
+WARN impact: vision-3.9 is not defined in docs/blueprints
 vision-3.9
   d1  rsb-structure.md line 50  Layer 2 > Scenario paths  structure-6.1  Realizes vision-3.9. Given the keeper has a commitment in mind, when they write...
 INFO impact: 1 element(s) reached, deepest 1

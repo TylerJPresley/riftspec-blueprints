@@ -2,9 +2,10 @@
 
 This changelog records releases of Riftspec Blueprints. The `Version:` line of `skills/riftspec-blueprints/references/riftspec-blueprints-guide.md` is the single source of the version, and the owner chooses release tags.
 
-## Unreleased
+## 0.4.0
 
-- Replaced `"Ask one block per layer"` in `riftspec-blueprints-guide.md` (`How to interview`) with single-plane chat pacing: park the full open agenda in `questions.md`, show a one-line focus/queue count, size each turn to reply effort (`1–2` heavy trade-offs or `~3–5` tightly coupled quick checks on one plane), never mix layers/parts, and never smuggle multiple unrelated sub-questions under one numbered item.
+- Replaced `"Ask one block per layer"` in `riftspec-blueprints-guide.md` (`How to interview`)—along with matching single-plane pacing updates in `SKILL.md` (`BUILD`) and `riftspec-blueprints-guide-layer-3.md`—with single-plane chat pacing: park the full open agenda in `questions.md`, show a one-line focus/queue count, size each turn to reply effort (`1–2` heavy trade-offs or `~3–5` tightly coupled quick checks on one plane), never mix layers/parts, and never smuggle multiple unrelated sub-questions under one numbered item.
+- Fixed documentation drift: corrected the Layer 2 part-name rule in `docs/lint.md` (`letters and digits`, no underscores), moved `Install` and `Usage` ahead of the file table in `README.md` with clickable guide links and single-plane starter prompts, and updated `AGENTS.md` / `CONTRIBUTING.md` publish CLI and parity checklists.
 
 ## 0.3.0
 

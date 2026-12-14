@@ -6,7 +6,7 @@ Overview for people: [README.md](README.md).
 
 ## Commands
 
-- Gate (templates, links, layout, all unit tests, strict example lints, version sync): `node gate.mjs`
+- Gate (templates, links, layout, all unit tests, strict example lints, publish lint, version sync): `node gate.mjs`
 - Test (all): `npm test`
 - Test (single file): `node --test tests/<name>.test.mjs` (`riftspec-blueprints-lint`, `riftspec-blueprints-tool`, `riftspec-blueprints-publish`, `riftspec-blueprints-export`, `riftspec-blueprints-examples`, `version-check`, `links-check`, `gate`)
 - Lint worked examples (`--strict`):
@@ -16,8 +16,10 @@ Overview for people: [README.md](README.md).
 - Regenerate exported To-Do App example (`docs/example-exported.md`): `node skills/riftspec-blueprints/scripts/riftspec-blueprints.mjs export skills/riftspec-blueprints/references/riftspec-blueprints-example-todo-app --out docs/example-exported.md`
 - Tool CLI (`condense`, `export`, `insert`, `delete`): `node skills/riftspec-blueprints/scripts/riftspec-blueprints.mjs <subcommand> ...` (reference: [docs/tool.md](docs/tool.md))
 - Lint CLI (`--strict`, `--impact <id>`, `--ids`): `node skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs ...` (reference: [docs/lint.md](docs/lint.md))
+- Publish Inventory CLI (`--ref <path>`, `-o <file>`): `node skills/riftspec-blueprints/scripts/riftspec-blueprints-publish-inventory.mjs <blueprint.md or folder> ...` (reference: [docs/publish.md](docs/publish.md))
+- Publish Lint CLI: `node skills/riftspec-blueprints/scripts/riftspec-blueprints-publish-lint.mjs <published-file.md>` (reference: [docs/publish.md](docs/publish.md))
 
-Pre-flight: run `npm test` and `node gate.mjs` before every commit.
+Pre-flight: run `node gate.mjs` before every commit.
 
 ## Stack
 
@@ -47,8 +49,8 @@ Node.js LTS 22 and 24 (`engines.node` is `>=22` in `package.json`), ES modules (
 
 - **Skill folder layout (`layoutCheck` in `gate.mjs`):** `skills/riftspec-blueprints/` holds exclusively `SKILL.md`, `LICENSE`, `references/`, `assets/`, and `scripts/`. No extra files or subdirectories are permitted, and `name` in `SKILL.md` frontmatter must equal `riftspec-blueprints`.
 - **Template cuts (`templateProblems` in `gate.mjs`):** `skills/riftspec-blueprints/assets/riftspec-blueprints-template.md` is the master template. Each `riftspec-blueprints-template-layer-{1,2,3}.md` file is a row-for-row cut of its matching `## Layer N:` section in the full template. Always edit `riftspec-blueprints-template.md` first, then update the matching layer cut so `node gate.mjs` passes.
-- **Single source of version (`scripts/version-check.mjs`):** The `Version:` line in `skills/riftspec-blueprints/references/riftspec-blueprints-guide.md` is the single source of truth and must match the top released heading in `CHANGELOG.md`, `package.json` (`version`), and `skills/riftspec-blueprints/SKILL.md` (`metadata.version`).
-- **Worked examples & docs parity:** Every worked example in `skills/riftspec-blueprints/references/` is registered in `tests/riftspec-blueprints-examples.test.mjs` (`MANIFEST`) and must lint with `0` warnings under `--strict`. When changing a guide rule, template, or the To-Do App example, update the matching examples, `README.md`, `docs/lint.md`, `docs/tool.md`, and `docs/example-exported.md` in the same change.
+- **Single source of version (`scripts/version-check.mjs`):** The `Version:` line in `skills/riftspec-blueprints/references/riftspec-blueprints-guide.md` is the single source of truth and must match the top released heading in `CHANGELOG.md`, `package.json` (`version`), and `skills/riftspec-blueprints/SKILL.md` (`metadata.version`). Also keep the version in `README.md` and `CITATION.cff` synced when releasing (not checked mechanically by `version-check.mjs`).
+- **Worked examples & docs parity:** Every worked example in `skills/riftspec-blueprints/references/` is registered in `tests/riftspec-blueprints-examples.test.mjs` (`MANIFEST`) and must lint with `0` warnings under `--strict`. When changing a guide rule, template, or the To-Do App example, update the matching examples, `README.md`, `docs/lint.md`, `docs/tool.md`, `docs/publish.md`, `docs/example-exported.md`, and `docs/example-published.md` in the same change.
 - **Markdown link & command integrity (`linksCheck` in `gate.mjs`):** Every relative link and `#anchor` in every `.md` file must resolve, and every fenced `node <path>.mjs` command in `README.md` and `CONTRIBUTING.md` must point to an existing file relative to the repo root.
 
 ## Boundaries
