@@ -4,6 +4,8 @@ This changelog records releases of Riftspec Blueprints. The `Version:` line of `
 
 ## Unreleased
 
+- Replaced `"Ask one block per layer"` in `riftspec-blueprints-guide.md` (`How to interview`) with single-plane chat pacing: park the full open agenda in `questions.md`, show a one-line focus/queue count, size each turn to reply effort (`1–2` heavy trade-offs or `~3–5` tightly coupled quick checks on one plane), never mix layers/parts, and never smuggle multiple unrelated sub-questions under one numbered item.
+
 ## 0.3.0
 
 - Renamed Layer 1 Topic 2 from `Target audience` to `Actors and outsiders` across the linter, tool, templates, guides, worked examples, exported example, and tests so the heading matches the `(actor)` and `(outsider)` entries inside it.

@@ -1,5 +1,5 @@
 # Riftspec Blueprints guide: Layer 3, Detail
-Load while interviewing for, writing or checking Layer 3. Each Ask the owner entry is asked for each part.
+Load while interviewing for, writing or checking Layer 3. Each Ask the owner entry is asked for each part; when a part has many blanks, interview one narrow sub-topic/plane per turn per "How to interview" in the core guide rather than dumping all topics of a part at once.
 
 - **Scope and shows:** one part. It shows the part's pieces, its seams, its concepts, its rules, and what the part is made with.
 - **Intent:** how one part does its job and what it is made with. A part's Detail is an entry in the parent's stack, under `### <Part> (part)` with each topic as `#### N. <Topic>`, or the part's own stack, both named in Layer 2 Standing.
