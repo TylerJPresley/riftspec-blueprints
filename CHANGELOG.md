@@ -4,6 +4,8 @@ This changelog records releases of Riftspec Blueprints. The `Version:` line of `
 
 ## Unreleased
 
+## 0.6.0
+
 - Added the `EXTRACT` workflow to `skills/riftspec-blueprints/` alongside `AUTHOR`, `BUILD`, and `PUBLISH` for reverse-engineering and synthesizing existing docs, codebases, infrastructure/schemas, and conversations into a cited, untrusted-until-triaged Intent Extraction Brief before `AUTHOR`.
 - Added zero-dependency `riftspec-blueprints-extract-inventory.mjs` (deterministic `S1..SN` Source Inventory with SHA-256 digests, inferred families, env var names only, hard-coded limits, bounded `L<n>` Markdown/HTML doc section outlines with HTML comment/entity/multiline handling, suppression secret-prefix stripping, `requirements*.txt` manifest classification, and strict secret/symlink/binary/size guards) and `riftspec-blueprints-extract-lint.mjs` (17 mechanical checks including `[invalid-source-hash]`, `[code-only-vision-observed]`, `[dangling-source]`, `[contradiction-single-source]`, `[missing-triage-coverage]`, prose-safe `[untriaged-pending]`, `[secret-leak]`, and optional YAML frontmatter tolerance).
 - Added `assets/riftspec-blueprints-extract-brief-template.md`, `references/riftspec-blueprints-extract-guide.md`, 4 disjoint lazy source playbooks (`references/riftspec-blueprints-extract-{docs,codebase,infra,conversations}.md`, each `<= 3072` bytes) dispatched from a thin `## EXTRACT` table in `SKILL.md`, worked multi-source example `docs/example-extract-brief.md`, reference guide `docs/extract.md`, and unit tests (`tests/riftspec-blueprints-extract.test.mjs`) wired into `gate.mjs`.

@@ -1,6 +1,6 @@
 {
   "name": "riftspec-blueprints",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Riftspec Blueprints: a lightweight standard for describing any subject in three layers, with a lint script and one agent skill.",
   "license": "MIT",
   "homepage": "https://riftspec.com/blueprints/",
