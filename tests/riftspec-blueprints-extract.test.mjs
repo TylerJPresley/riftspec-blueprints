@@ -1097,15 +1097,15 @@ test("extract-inventory: emits bounded L<n> section outlines for Markdown and HT
   fs.writeFileSync(
     mdFile,
     [
-      "# Agency Solicitation",
+      "# C# Agency Solicitation",
       "",
-      "## 1. Scope",
+      "## 1. Scope ##",
       "Real requirements.",
       "```sh",
       "# Not a heading inside fence",
       "## Also ignored",
       "```",
-      "### 1.1 Constraints",
+      "### 1.1 C#",
       "Must encrypt PII.",
       "## 2. Bidding Noise",
       "Submit by Friday.",
@@ -1116,25 +1116,44 @@ test("extract-inventory: emits bounded L<n> section outlines for Markdown and HT
     htmlFile,
     [
       "<!doctype html><html><body>",
-      "<h1>W3C Redesign RFP</h1>",
-      "<pre><h2>Fake Heading Inside Pre</h2></pre>",
-      "<h2>1. Objectives</h2>",
-      "<h3>1.1 <span>Accessibility</span></h3>",
+      "<h1>W3C Redesign RFP</h1><h2>Same Line Second</h2>",
+      "<!-- <h2>Commented Heading</h2> -->",
+      "<pre>",
+      "<h2>Multiline Pre Heading</h2>",
+      "</pre>",
+      "<h2 id=\"multi\">",
+      "  Multiline <span>Heading</span>",
+      "</h2>",
+      "<h3>Entity &amp;lt;script&amp;gt; &amp; &quot;quoted&quot;</h3>",
       "</body></html>",
     ].join("\n") + "\n"
   );
 
   const r = runNode(inventoryTool, [mdFile, htmlFile]);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /L1 `# Agency Solicitation`/);
+  assert.match(r.stdout, /L1 `# C# Agency Solicitation`/);
   assert.match(r.stdout, /L3 `## 1\. Scope`/);
-  assert.match(r.stdout, /L9 `### 1\.1 Constraints`/);
+  assert.match(r.stdout, /L9 `### 1\.1 C#`/);
   assert.match(r.stdout, /L11 `## 2\. Bidding Noise`/);
   assert.doesNotMatch(r.stdout, /Not a heading inside fence/);
   assert.doesNotMatch(r.stdout, /Also ignored/);
 
   assert.match(r.stdout, /L2 `# W3C Redesign RFP`/);
-  assert.match(r.stdout, /L4 `## 1\. Objectives`/);
-  assert.match(r.stdout, /L5 `### 1\.1 Accessibility`/);
-  assert.doesNotMatch(r.stdout, /Fake Heading Inside Pre/);
+  assert.match(r.stdout, /L2 `## Same Line Second`/);
+  assert.match(r.stdout, /L7 `## Multiline Heading`/);
+  assert.match(r.stdout, /L10 `### Entity &lt;script&gt; & "quoted"`/);
+  assert.doesNotMatch(r.stdout, /Commented Heading/);
+  assert.doesNotMatch(r.stdout, /Multiline Pre Heading/);
+
+  // Global cap exhaustion still emits omission notice on remaining docs
+  const capDir = path.join(d, "many-docs");
+  fs.mkdirSync(capDir);
+  for (let i = 1; i <= 10; i++) {
+    const lines = [];
+    for (let h = 1; h <= 15; h++) lines.push(`## Doc ${i} Section ${h}`);
+    fs.writeFileSync(path.join(capDir, `doc-${String(i).padStart(2, "0")}.md`), lines.join("\n") + "\n");
+  }
+  const rCap = runNode(inventoryTool, [capDir]);
+  assert.equal(rCap.status, 0, rCap.stderr);
+  assert.match(rCap.stdout, /doc-10\.md` \[docs\]\n  - \.\.\. and 15 additional heading\(s\) omitted/);
 });

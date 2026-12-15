@@ -300,10 +300,32 @@ const DOC_OUTLINE_PER_FILE_CAP = 40;
 const DOC_OUTLINE_MULTI_FILE_CAP = 12;
 const DOC_OUTLINE_GLOBAL_CAP = 80;
 
+const HTML_ENTITY_MAP = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  "#39": "'",
+  apos: "'",
+  nbsp: " ",
+};
+
+function preserveNewlines(match) {
+  return match.replace(/[^\n]/g, " ");
+}
+
+function lineNumberAt(text, index) {
+  let line = 1;
+  for (let i = 0; i < index; i++) {
+    if (text.charCodeAt(i) === 10) line += 1;
+  }
+  return line;
+}
+
 function extractDocHeadings(text, ext) {
-  const lines = text.split(/\r?\n/);
   const headings = [];
   if (MARKDOWN_H1_EXTENSIONS.has(ext)) {
+    const lines = text.split(/\r?\n/);
     let fence = null;
     for (let i = 0; i < lines.length; i++) {
       const raw = lines[i];
@@ -322,7 +344,7 @@ function extractDocHeadings(text, ext) {
         }
       }
       if (fence) continue;
-      const m = raw.match(/^(#{1,4})\s+(.+?)\s*#*$/);
+      const m = raw.match(/^(#{1,4})\s+(.+?)(?:\s+#+)?\s*$/);
       if (m) {
         const title = m[2].replace(/`/g, "'").trim().slice(0, 100);
         if (title) headings.push({ line: i + 1, hashes: m[1], title });
@@ -331,40 +353,22 @@ function extractDocHeadings(text, ext) {
     return headings;
   }
   if (HTML_EXTENSIONS.has(ext)) {
-    let skipTag = null;
-    for (let i = 0; i < lines.length; i++) {
-      const raw = lines[i];
-      let line = raw;
-      if (skipTag) {
-        const closeRe = new RegExp(`</${skipTag}\\s*>`, "i");
-        const cm = closeRe.exec(line);
-        if (!cm) continue;
-        line = line.slice(cm.index + cm[0].length);
-        skipTag = null;
-      }
-      // Strip inline <pre>/<script>/<style> blocks on the same line, or enter multi-line skip
-      line = line.replace(/<(pre|script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
-      const openSkip = line.match(/<(pre|script|style)\b[^>]*>/i);
-      if (openSkip) {
-        line = line.slice(0, openSkip.index);
-        skipTag = openSkip[1].toLowerCase();
-      }
-      const hm = line.match(/<h([1-3])\b[^>]*>([\s\S]*?)<\/h\1\s*>/i);
-      if (hm) {
-        const level = Number(hm[1]);
-        const title = hm[2]
-          .replace(/<[^>]+>/g, " ")
-          .replace(/&amp;/g, "&")
-          .replace(/&lt;/g, "<")
-          .replace(/&gt;/g, ">")
-          .replace(/&quot;/g, '"')
-          .replace(/&#39;|&apos;/g, "'")
-          .replace(/&nbsp;/g, " ")
-          .replace(/`/g, "'")
-          .replace(/\s+/g, " ")
-          .trim()
-          .slice(0, 100);
-        if (title) headings.push({ line: i + 1, hashes: "#".repeat(level), title });
+    // Strip HTML comments and <pre>/<script>/<style> blocks while preserving exact line numbers
+    const sanitized = text
+      .replace(/<!--[\s\S]*?-->/g, preserveNewlines)
+      .replace(/<(pre|script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, preserveNewlines);
+    const re = /<h([1-3])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi;
+    for (const hm of sanitized.matchAll(re)) {
+      const level = Number(hm[1]);
+      const title = hm[2]
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/gi, (_, key) => HTML_ENTITY_MAP[key.toLowerCase()] || `&${key};`)
+        .replace(/`/g, "'")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 100);
+      if (title) {
+        headings.push({ line: lineNumberAt(sanitized, hm.index), hashes: "#".repeat(level), title });
       }
     }
   }
@@ -1045,9 +1049,9 @@ function renderDocs(items, outlines) {
   for (const item of unique) {
     renderedLines.push(item.startsWith("- ") ? item : `- ${item}`);
     const headings = outlines.get(item);
-    if (headings && headings.length > 0 && globalLeft > 0) {
+    if (headings && headings.length > 0) {
       const limit = Math.min(perFileCap, globalLeft);
-      const shown = headings.slice(0, limit);
+      const shown = limit > 0 ? headings.slice(0, limit) : [];
       for (const h of shown) {
         renderedLines.push(`  - L${h.line} \`${h.hashes} ${h.title}\``);
       }
