@@ -219,20 +219,26 @@ for (let i = startIndex; i < lines.length; i++) {
           }
         }
       }
-      const provMatch = cells.map((c) => cleanCell(c).match(/\b(sha256|url|captured):([^\s|]*)/i)).find(Boolean) || null;
-      if (idMatch && famMatch && provMatch) {
-        const scheme = provMatch[1].toLowerCase();
-        const rawVal = provMatch[2].replace(/[`*_.,;:)]+$/, "");
-        if (scheme === "sha256") {
-          if (!/^[0-9a-fA-F]{64}$/.test(rawVal) && rawVal !== "skipped-large-file") {
-            add(
-              lineNo,
-              "invalid-source-hash",
-              `source "${idMatch[1]}" has invalid sha256 digest "${rawVal}" (must be 64 hex characters or "skipped-large-file")`
-            );
+      const provMatches = cells.flatMap((c) => [...cleanCell(c).matchAll(/\b(sha256|url|captured):([^\s|`*]*)/gi)]);
+      if (idMatch && famMatch && provMatches.length > 0) {
+        let hasValidProv = false;
+        for (const pm of provMatches) {
+          const scheme = pm[1].toLowerCase();
+          const rawVal = pm[2].replace(/[`*_.,;:)]+$/, "");
+          if (scheme === "sha256") {
+            if (!/^[0-9a-fA-F]{64}$/.test(rawVal) && rawVal !== "skipped-large-file") {
+              add(
+                lineNo,
+                "invalid-source-hash",
+                `source "${idMatch[1]}" has invalid sha256 digest "${rawVal}" (must be 64 hex characters or "skipped-large-file")`
+              );
+            }
+            hasValidProv = true;
+          } else if (rawVal.length > 0) {
+            hasValidProv = true;
           }
         }
-        if (scheme === "sha256" || rawVal.length > 0) {
+        if (hasValidProv) {
           declaredSources.set(idMatch[1], { family: famMatch[1].toLowerCase(), line: lineNo });
         }
       }
@@ -242,20 +248,26 @@ for (let i = startIndex; i < lines.length; i++) {
       const famMatch =
         cleaned.match(/\bFamily:\s*(docs|codebase|infra|conversations)\b/i) ||
         cleaned.match(/\b(docs|codebase|infra|conversations)\b/i);
-      const provMatch = trimmed.match(/\b(sha256|url|captured):([^\s|`*]*)/i);
-      if (idMatch && famMatch && provMatch) {
-        const scheme = provMatch[1].toLowerCase();
-        const rawVal = provMatch[2].replace(/[`*_.,;:)]+$/, "");
-        if (scheme === "sha256") {
-          if (!/^[0-9a-fA-F]{64}$/.test(rawVal) && rawVal !== "skipped-large-file") {
-            add(
-              lineNo,
-              "invalid-source-hash",
-              `source "${idMatch[1]}" has invalid sha256 digest "${rawVal}" (must be 64 hex characters or "skipped-large-file")`
-            );
+      const provMatches = [...trimmed.matchAll(/\b(sha256|url|captured):([^\s|`*]*)/gi)];
+      if (idMatch && famMatch && provMatches.length > 0) {
+        let hasValidProv = false;
+        for (const pm of provMatches) {
+          const scheme = pm[1].toLowerCase();
+          const rawVal = pm[2].replace(/[`*_.,;:)]+$/, "");
+          if (scheme === "sha256") {
+            if (!/^[0-9a-fA-F]{64}$/.test(rawVal) && rawVal !== "skipped-large-file") {
+              add(
+                lineNo,
+                "invalid-source-hash",
+                `source "${idMatch[1]}" has invalid sha256 digest "${rawVal}" (must be 64 hex characters or "skipped-large-file")`
+              );
+            }
+            hasValidProv = true;
+          } else if (rawVal.length > 0) {
+            hasValidProv = true;
           }
         }
-        if (scheme === "sha256" || rawVal.length > 0) {
+        if (hasValidProv) {
           declaredSources.set(idMatch[1], { family: famMatch[1].toLowerCase(), line: lineNo });
         }
       }
@@ -408,9 +420,14 @@ if (sectionLines.has("triage")) {
       tableHeaderHasActions = ACTION_RE.test(cur);
       tagCol = headers.findIndex((h) => /^(?:tags?|category|type)$/i.test(h));
       if (tagCol === -1) tagCol = null;
-      decisionCol = headers.findIndex((h) => /^(?:decision|status|outcome|resolution)$/i.test(h));
+      decisionCol = headers.findIndex((h) => /^(?:owner\s+)?(?:decision|status|outcome|resolution)$/i.test(h));
       if (decisionCol === -1) decisionCol = null;
-      actionCol = headers.findIndex((h) => /action/i.test(h));
+      actionCol = headers.findIndex((h) => /actions?|\boptions\b|\btriage\b|keep\s*\/\s*accident/i.test(h));
+      if (actionCol === -1) {
+        actionCol = headers.findIndex((h) =>
+          /\b(?:keep|accident|change|confirm|drop)\b.*\b(?:keep|accident|change|confirm|drop)\b/i.test(h)
+        );
+      }
       if (actionCol === -1) actionCol = null;
       inTableBody = false;
       continue;
@@ -458,14 +475,15 @@ if (sectionLines.has("triage")) {
       let isPending = false;
       if (item.kind === "table") {
         const idx = item.decisionCol !== null && item.decisionCol < item.cells.length ? item.decisionCol : item.cells.length - 1;
-        const val = item.cells[idx] || "";
+        const val = (item.cells[idx] || "").replace(/[*_`]/g, "").trim();
         if (/\bpending\b/i.test(val)) isPending = true;
       } else {
+        const normRaw = item.raw.replace(/[*_`]/g, "").trim();
         if (
-          /\b(?:Decision|Status)\s*:\s*Pending\b/i.test(item.raw) ||
-          /[\(\[]\s*Pending\s*[\)\]]/i.test(item.raw) ||
-          /(?:—|-|\|)\s*Pending\s*$/i.test(item.raw) ||
-          /\bPending\s*$/i.test(item.raw)
+          /\b(?:(?:Owner\s+)?Decision|Status|Outcome|Resolution)\s*:\s*Pending\b/i.test(normRaw) ||
+          /[\(\[]\s*Pending\s*[\)\]]/i.test(normRaw) ||
+          /(?:—|-|\|)\s*Pending\s*$/i.test(normRaw) ||
+          /\bPending\s*$/i.test(normRaw)
         ) {
           isPending = true;
         }
@@ -498,6 +516,7 @@ if (sectionLines.has("triage")) {
       accident: /\baccidents?\b/i,
       gap: /\bgaps?\b/i,
     };
+    const ACTION_PHRASE_RE = /\bKeep\s*(?:\/|,)\s*Accident\s*(?:(?:\/|,)\s*(?:or\s+)?)?Change\b/gi;
     const coveredCategories = new Set();
     for (const item of triageItems) {
       let haystack = "";
@@ -505,11 +524,11 @@ if (sectionLines.has("triage")) {
         haystack = item.cells[item.tagCol];
       } else if (item.kind === "table") {
         haystack = item.cells
-          .filter((_, idx) => idx !== item.actionCol)
+          .filter((_, idx) => idx !== item.actionCol && idx !== item.decisionCol)
           .join(" ")
-          .replace(/\bKeep\s*\/\s*Accident\s*\/\s*Change\b/gi, "");
+          .replace(ACTION_PHRASE_RE, "");
       } else {
-        haystack = item.raw.replace(/\bKeep\s*\/\s*Accident\s*\/\s*Change\b/gi, "");
+        haystack = item.raw.replace(ACTION_PHRASE_RE, "");
       }
       for (const [cat, re] of Object.entries(CATEGORY_RES)) {
         if (re.test(haystack)) coveredCategories.add(cat);

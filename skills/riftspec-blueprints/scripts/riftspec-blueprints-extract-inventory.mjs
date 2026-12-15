@@ -60,6 +60,7 @@ const SECRET_EXTENSIONS = new Set([
 
 const INFRA_EXTENSIONS = new Set([".tf", ".tfvars", ".hcl", ".sql", ".proto", ".graphql", ".gql", ".prisma"]);
 const DOC_EXTENSIONS = new Set([".md", ".markdown", ".txt", ".html", ".htm", ".rst", ".adoc", ".ronn"]);
+const MARKDOWN_H1_EXTENSIONS = new Set([".md", ".markdown", ".mdx", ".ronn"]);
 const CONVERSATION_RE = /(?:meeting|transcript|notes|chat|slack|email|memo|interview)/i;
 
 const MANIFEST_NAMES = new Set([
@@ -400,15 +401,15 @@ function scanTextSignals(sourceId, relPosix, text, family) {
   if (isTestPath(relPosix)) {
     testsList.push(`\`${sourceId}:${relPosix}\``);
   }
+  const ext = path.posix.extname(relPosix).toLowerCase();
   if ((family === "docs" || family === "conversations") && !isFixturePath(relPosix)) {
-    const h1 = extractMarkdownH1(text);
+    const h1 = MARKDOWN_H1_EXTENSIONS.has(ext) ? extractMarkdownH1(text) : null;
     docsList.push(`\`${sourceId}:${relPosix}\` [${family}]${h1 ? ` — "${h1}"` : ""}`);
   }
 
   // Skip code-signal extraction on pure prose docs/conversations to avoid noise
   if (family === "docs" || family === "conversations") return;
 
-  const ext = path.posix.extname(relPosix).toLowerCase();
   const isGoFile = ext === ".go";
   const isHclFile = ext === ".tf" || ext === ".tfvars" || ext === ".hcl";
   const inLeadingLicense = hasLeadingLicenseHeader(lines);
@@ -444,9 +445,11 @@ function scanTextSignals(sourceId, relPosix, text, family) {
       pastLeadingHeader = true;
     }
 
-    // Suppressions & policy override comments
-    if (SUPPRESSION_RE.test(line)) {
-      const snippet = trimmedLine.length > 160 ? `${trimmedLine.slice(0, 157)}...` : trimmedLine;
+    // Suppressions & policy override comments (emit comment slice only; never code/values before comment)
+    const sm = SUPPRESSION_RE.exec(line);
+    if (sm) {
+      const comment = line.slice(sm.index).trim();
+      const snippet = comment.length > 160 ? `${comment.slice(0, 157)}...` : comment;
       suppressions.push(`\`${loc}\` — ${snippet}`);
     }
 

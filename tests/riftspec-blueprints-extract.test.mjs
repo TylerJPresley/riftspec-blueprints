@@ -950,3 +950,143 @@ test("extract-lint E2E upgrades: strict 64-hex sha256 ([invalid-source-hash]), T
   assert.equal(rTooFew.status, 1, rTooFew.stdout);
   assert.match(rTooFew.stdout, /\[missing-triage-coverage\]/);
 });
+
+test("extract-inventory regression (Round 3 P1 & P3): emits suppression comments only without preceding inline secrets, and skips Markdown H1 extraction on HTML files", () => {
+  const d = mk("ext-inv-r3-");
+  fs.mkdirSync(path.join(d, "doc"), { recursive: true });
+  fs.writeFileSync(
+    path.join(d, "app.py"),
+    'API_KEY = "sk-live-secret12345678901234567890"  # nosec B105\n'
+  );
+  fs.writeFileSync(
+    path.join(d, "auth.go"),
+    'package auth\nconst dbPass = "SuperSecretProdPass99!" // nolint:gosec\n'
+  );
+  fs.writeFileSync(
+    path.join(d, "main.tf"),
+    'resource "x" "y" {\n  password = "tf-hardcoded-secret" # checkov:skip=CKV_AWS_1:test\n}\n'
+  );
+  fs.writeFileSync(
+    path.join(d, "doc", "age.1.html"),
+    "<!doctype html><html><body><pre>\n# Alice\n</pre></body></html>\n"
+  );
+
+  const r = runNode(inventoryTool, [d]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const out = r.stdout;
+
+  // P1: suppression comment slice ONLY — zero secret values or preceding assignments leaked
+  const supSection = out.split("## Suppressions & Policy Overrides")[1].split("## Skipped (Security & Binary)")[0];
+  assert.match(supSection, /- `S1:app\.py:1` — # nosec B105\b/);
+  assert.match(supSection, /- `S1:auth\.go:2` — \/\/ nolint:gosec\b/);
+  assert.match(supSection, /- `S1:main\.tf:2` — # checkov:skip=CKV_AWS_1:test\b/);
+  assert.doesNotMatch(out, /sk-live-secret12345678901234567890/);
+  assert.doesNotMatch(out, /SuperSecretProdPass99!/);
+  assert.doesNotMatch(out, /tf-hardcoded-secret/);
+  assert.doesNotMatch(supSection, /API_KEY\s*=/);
+  assert.doesNotMatch(supSection, /const dbPass\s*=/);
+  assert.doesNotMatch(supSection, /password\s*=/);
+
+  // P3: HTML file must NOT extract Markdown H1 from <pre> block
+  const docsSection = out.split("## Docs & Captured Texts")[1].split("## External Calls & Outsiders")[0];
+  assert.match(docsSection, /`S1:doc\/age\.1\.html` \[docs\](?:\r?\n|$)/);
+  assert.doesNotMatch(docsSection, /Alice/);
+});
+
+test("extract-lint regression (Round 3 F2a/F2b/F2c): catches formatted/column-shadowed Pending, url-shadowed bad sha256, and comma-separated action choices", () => {
+  const d = mk("ext-lint-r3-");
+
+  // F2a-1: list item with **Pending** under Triaged status fails [untriaged-pending]
+  const boldPending = path.join(d, "bold-pending.md");
+  fs.writeFileSync(
+    boldPending,
+    makeValidBrief({
+      status: "Status: Triaged — Ready for AUTHOR",
+      triage: [
+        "- T1 [hypothesis]: Offline caching — Confirm / Drop — **Pending**",
+        "- T2 [contradiction]: Title length — Keep / Accident / Change — Change",
+        "- T3 [accident]: 7-day deleted task cache — Keep / Accident / Change — Accident",
+        "- T4 [gap]: Closed account retention — Confirm / Drop — Confirm",
+      ].join("\n"),
+    })
+  );
+  const rBold = runNode(lintTool, [boldPending]);
+  assert.equal(rBold.status, 1, rBold.stdout);
+  assert.match(rBold.stdout, /\[untriaged-pending\]/);
+
+  // F2a-2: list item with `Pending` under Triaged status fails [untriaged-pending]
+  const codePending = path.join(d, "code-pending.md");
+  fs.writeFileSync(
+    codePending,
+    makeValidBrief({
+      status: "Status: Triaged — Ready for AUTHOR",
+      triage: [
+        "- T1 [hypothesis]: Offline caching — Confirm / Drop — `Pending`",
+        "- T2 [contradiction]: Title length — Keep / Accident / Change — Change",
+        "- T3 [accident]: 7-day deleted task cache — Keep / Accident / Change — Accident",
+        "- T4 [gap]: Closed account retention — Confirm / Drop — Confirm",
+      ].join("\n"),
+    })
+  );
+  const rCode = runNode(lintTool, [codePending]);
+  assert.equal(rCode.status, 1, rCode.stdout);
+  assert.match(rCode.stdout, /\[untriaged-pending\]/);
+
+  // F2a-3: table with Owner Decision column followed by Notes column fails [untriaged-pending]
+  const ownerDecNotes = path.join(d, "owner-dec-notes.md");
+  fs.writeFileSync(
+    ownerDecNotes,
+    makeValidBrief({
+      status: "Status: Triaged — Ready for AUTHOR",
+      triage: [
+        "| ID | Candidate Item | Tag | Owner Action | Owner Decision | Notes |",
+        "|---|---|---|---|---|---|",
+        "| T1 | Offline caching hypothesis | hypothesis | Confirm / Drop | Confirm | Looks good |",
+        "| T2 | Title length 80 vs 200 chars | contradiction | Keep / Accident / Change | Pending | Follow up Monday |",
+        "| T3 | 7-day deleted task cache | accident | Keep / Accident / Change | Accident | Remove timer |",
+        "| T4 | Closed account retention policy | gap | Confirm / Drop | Confirm | 30 days |",
+      ].join("\n"),
+    })
+  );
+  const rOwnerDec = runNode(lintTool, [ownerDecNotes]);
+  assert.equal(rOwnerDec.status, 1, rOwnerDec.stdout);
+  assert.match(rOwnerDec.stdout, /\[untriaged-pending\]/);
+
+  // F2b: url: cell before invalid sha256: cell still fails [invalid-source-hash]
+  const urlShadowSha = path.join(d, "url-shadow-sha.md");
+  fs.writeFileSync(
+    urlShadowSha,
+    makeValidBrief({
+      sources: [
+        "| ID | Path / Origin | Family | Provenance |",
+        "|---|---|---|---|",
+        "| S1 | url:https://example.com | codebase | sha256:not-a-valid-hash |",
+        "| S2 | `notes/stakeholder-meeting.md` | conversations | captured:2026-04-15 |",
+      ].join("\n"),
+    })
+  );
+  const rUrlSha = runNode(lintTool, [urlShadowSha]);
+  assert.equal(rUrlSha.status, 1, rUrlSha.stdout);
+  assert.match(rUrlSha.stdout, /\[invalid-source-hash\]/);
+
+  // F2c: table without Tag column and "Keep / Accident / Change" header with comma-separated action cell
+  // must NOT let "Accident" in action choices falsely satisfy [accident] coverage
+  const commaAction = path.join(d, "comma-action.md");
+  fs.writeFileSync(
+    commaAction,
+    makeValidBrief({
+      triage: [
+        "| ID | Candidate Item | Keep / Accident / Change | Decision |",
+        "|---|---|---|---|",
+        "| T1 | Offline caching hypothesis | Confirm or Drop | Pending |",
+        "| T2 | Title length contradiction | Keep, Accident, or Change | Pending |",
+        "| T3 | Second contradiction item | Keep, Accident, or Change | Pending |",
+        "| T4 | Closed account retention gap | Confirm or Drop | Pending |",
+      ].join("\n"),
+    })
+  );
+  const rCommaAction = runNode(lintTool, [commaAction]);
+  assert.equal(rCommaAction.status, 1, rCommaAction.stdout);
+  assert.match(rCommaAction.stdout, /\[missing-triage-coverage\]/);
+  assert.match(rCommaAction.stdout, /accident/i);
+});
