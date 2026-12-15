@@ -2,6 +2,12 @@
 
 This changelog records releases of Riftspec Blueprints. The `Version:` line of `skills/riftspec-blueprints/references/riftspec-blueprints-guide.md` is the single source of the version, and the owner chooses release tags.
 
+## Unreleased
+
+- Added the `EXTRACT` workflow to `skills/riftspec-blueprints/` alongside `AUTHOR`, `BUILD`, and `PUBLISH` for reverse-engineering and synthesizing existing docs, codebases, infrastructure/schemas, and conversations into a cited, untrusted-until-triaged Intent Extraction Brief before `AUTHOR`.
+- Added zero-dependency `riftspec-blueprints-extract-inventory.mjs` (deterministic `S1..SN` Source Inventory with SHA-256 digests, inferred families, env var names only, hard-coded limits, and strict secret/symlink/binary/size guards) and `riftspec-blueprints-extract-lint.mjs` (13 mechanical checks including `[code-only-vision-observed]`, `[dangling-source]`, `[contradiction-single-source]`, `[secret-leak]`, and optional YAML frontmatter tolerance).
+- Added `assets/riftspec-blueprints-extract-brief-template.md`, `references/riftspec-blueprints-extract-guide.md`, 4 disjoint lazy source playbooks (`references/riftspec-blueprints-extract-{docs,codebase,infra,conversations}.md`, each `<= 3072` bytes) dispatched from a thin `## EXTRACT` table in `SKILL.md`, worked multi-source example `docs/example-extract-brief.md`, reference guide `docs/extract.md`, and unit tests (`tests/riftspec-blueprints-extract.test.mjs`) wired into `gate.mjs`.
+
 ## 0.5.0
 
 - Refined Layer 3 default handling across `riftspec-blueprints-guide.md` and `SKILL.md`: separated safe routine Layer 3 construction defaults (proposed explicitly as reviewable Decisions with `Reason:` for owner accept/veto, or applied when the owner delegates routine defaults) from missing intent, security/permission choices, and owner-only facts (always left `Not supplied:` and asked).

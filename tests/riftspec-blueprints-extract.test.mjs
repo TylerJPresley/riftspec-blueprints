@@ -411,3 +411,15 @@ test("extract-playbooks: core guide, 4 lazy playbooks (<= 3072 bytes each), temp
     assert.ok(skill.includes(rel), `SKILL.md must dispatch to ${rel}`);
   }
 });
+
+test("worked docs/example-extract-brief.md passes extract-lint cleanly and exercises all 5 tags without blockquotes", () => {
+  const sample = path.join(repoRoot, "docs", "example-extract-brief.md");
+  const r = runNode(lintTool, [sample]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /extract-lint: OK \(example-extract-brief\.md\)/);
+  const text = fs.readFileSync(sample, "utf8");
+  for (const tag of ["[observed]", "[hypothesis]", "[contradiction]", "[accident]", "[gap]"]) {
+    assert.ok(text.includes(tag), `worked example missing tag ${tag}`);
+  }
+  assert.doesNotMatch(text, /^\s*>/m, "worked example must avoid > blockquotes for research-index compatibility");
+});
