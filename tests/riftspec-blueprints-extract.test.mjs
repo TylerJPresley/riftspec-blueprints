@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 
 const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const inventoryTool = path.join(repoRoot, "skills", "riftspec-blueprints", "scripts", "riftspec-blueprints-extract-inventory.mjs");
+const lintTool = path.join(repoRoot, "skills", "riftspec-blueprints", "scripts", "riftspec-blueprints-extract-lint.mjs");
 
 const madeDirs = [];
 function mk(prefix) {
@@ -192,4 +193,221 @@ test("extract-inventory: enforces --max-files and --max-bytes caps, infers infra
   assert.equal(runNode(inventoryTool, [infraDir, "--max-files", "0"]).status, 2);
   assert.equal(runNode(inventoryTool, [infraDir, "--max-bytes", "-5"]).status, 2);
   assert.equal(runNode(inventoryTool, [infraDir, "--unknown"]).status, 2);
+});
+
+function makeValidBrief(overrides = {}) {
+  const status = overrides.status ?? "Status: Untrusted Draft — Pending Owner Triage";
+  const sources =
+    overrides.sources ??
+    [
+      "| ID | Path / Origin | Family | Provenance |",
+      "|---|---|---|---|",
+      "| S1 | `legacy-app/` | codebase | sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef |",
+      "| S2 | `notes/stakeholder-meeting.md` | conversations | captured:2026-04-15 |",
+    ].join("\n");
+  const vision =
+    overrides.vision ??
+    [
+      "- [observed] Keepers need fast task entry across phone and desktop. Source: S2:stakeholder-meeting.md:12",
+      "- [hypothesis] Legacy code implies offline caching is required; backticked `TODO` mention is ignored. Source: S1:src/cache.mjs:4",
+    ].join("\n");
+  const structure =
+    overrides.structure ??
+    "- [observed] Task persistence is isolated in the ledger module. Source: S1:src/ledger.mjs:1";
+  const detail =
+    overrides.detail ??
+    "- [observed] Maximum 500 active tasks per list enforced in storage layer. Source: S1:src/ledger.mjs:22";
+  const gaps =
+    overrides.gaps ??
+    [
+      "- [contradiction] Legacy code caps title length at 80 chars while stakeholder notes request 200 chars. Sources: S1:src/ledger.mjs:15, S2:stakeholder-meeting.md:28",
+      "- [accident] Deleted tasks remain in local cache for 7 days due to an unscheduled cleanup timer. Source: S1:src/cache.mjs:44",
+      "- [gap] Retention window for closed accounts is Not supplied: confirm retention policy with Owner?",
+    ].join("\n");
+  const triage =
+    overrides.triage ??
+    [
+      "| Item | Summary | Owner Action | Decision |",
+      "|---|---|---|---|",
+      "| T1 | Offline caching hypothesis | Confirm / Drop | Pending |",
+      "| T2 | Title length 80 vs 200 chars | Keep / Accident / Change | Pending |",
+      "| T3 | 7-day deleted task cache | Keep / Accident / Change | Pending |",
+    ].join("\n");
+
+  return [
+    overrides.title ?? "# Intent Extraction Brief: Legacy To-Do App",
+    "",
+    status,
+    "",
+    "## 1. Sources",
+    "",
+    sources,
+    "",
+    "## 2. Candidate Layer 1: Vision",
+    "",
+    vision,
+    "",
+    "## 3. Candidate Layer 2: Structure",
+    "",
+    structure,
+    "",
+    "## 4. Candidate Layer 3: Detail & Constraints",
+    "",
+    detail,
+    "",
+    "## 5. Contradictions, Accidents & Gaps",
+    "",
+    gaps,
+    "",
+    "## 6. Owner Triage Queue",
+    "",
+    triage,
+    "",
+    "```text",
+    "TODO <subject> AKIAIOSFODNN7EXAMPLE inside a fenced block is ignored.",
+    "```",
+  ].join("\n") + "\n";
+}
+
+test("extract-lint: accepts valid standalone brief and brief with YAML frontmatter (preserving exact line numbers on errors)", () => {
+  const d = mk("ext-lint-ok-");
+  const standalone = path.join(d, "brief.md");
+  fs.writeFileSync(standalone, makeValidBrief());
+  const r1 = runNode(lintTool, [standalone]);
+  assert.equal(r1.status, 0, r1.stdout + r1.stderr);
+  assert.match(r1.stdout, /extract-lint: OK \(brief\.md\)/);
+
+  const triaged = path.join(d, "triaged.md");
+  fs.writeFileSync(triaged, makeValidBrief({ status: "Status: Triaged — Ready for AUTHOR" }));
+  const r2 = runNode(lintTool, [triaged]);
+  assert.equal(r2.status, 0, r2.stdout + r2.stderr);
+
+  const fm = [
+    "---",
+    "origin: riftspec://extract/demo",
+    "date: 2026-04-15",
+    "question: Extract intent",
+    "summary: Demo brief",
+    "from: [demo]",
+    "---",
+    "",
+    "",
+  ].join("\n");
+  const withFm = path.join(d, "intent-brief-demo.md");
+  fs.writeFileSync(withFm, fm + makeValidBrief());
+  const r3 = runNode(lintTool, [withFm]);
+  assert.equal(r3.status, 0, r3.stdout + r3.stderr);
+
+  // Verify exact 1-based line number below 8-line YAML frontmatter
+  const withFmErr = path.join(d, "intent-brief-err.md");
+  fs.writeFileSync(withFmErr, fm + makeValidBrief({ status: "Status: Approved" }));
+  const r4 = runNode(lintTool, [withFmErr]);
+  assert.equal(r4.status, 1, r4.stdout + r4.stderr);
+  // Line 1-8 = fm (line 8 is blank), line 9 = # Title, line 10 = blank, line 11 = Status: Approved
+  assert.match(r4.stdout, /intent-brief-err\.md:11 \[invalid-status\]/);
+});
+
+test("extract-lint: catches all 13 rules (title, status, sections, sources, tags, citations, dangling source, contradiction, code-only vision, triage, placeholders, secrets) and exits 2 on bad args", () => {
+  const d = mk("ext-lint-bad-");
+
+  // Case 1: missing title, missing status, missing sections, missing source registry
+  const emptyDoc = path.join(d, "empty.md");
+  fs.writeFileSync(emptyDoc, "# Wrong Heading\n\n## 1. Sources\n\n- Nothing registered.\n");
+  const rEmpty = runNode(lintTool, [emptyDoc]);
+  assert.equal(rEmpty.status, 1);
+  assert.match(rEmpty.stdout, /\[missing-title\]/);
+  assert.match(rEmpty.stdout, /\[missing-status\]/);
+  assert.match(rEmpty.stdout, /\[missing-section\]/);
+  assert.match(rEmpty.stdout, /\[missing-source-registry\]/);
+
+  // Case 2: code-only sources + [observed] in Layer 1 Vision fails [code-only-vision-observed]
+  const codeOnly = path.join(d, "code-only.md");
+  fs.writeFileSync(
+    codeOnly,
+    makeValidBrief({
+      sources: [
+        "| ID | Path / Origin | Family | Provenance |",
+        "|---|---|---|---|",
+        "| S1 | `legacy-app/` | codebase | sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef |",
+      ].join("\n"),
+      vision: "- [observed] Claiming business intent directly from code. Source: S1:src/app.mjs:1",
+      gaps: "- [gap] Need confirmation from Owner?",
+    })
+  );
+  const rCodeOnly = runNode(lintTool, [codeOnly]);
+  assert.equal(rCodeOnly.status, 1, rCodeOnly.stdout);
+  assert.match(rCodeOnly.stdout, /\[code-only-vision-observed\]/);
+
+  // Case 3: tags, citations, dangling source, single-source contradiction, missing triage, placeholders, secrets
+  const fakeAwsKey = "AKIA" + "IOSFODNN7EXAMPLE";
+  const fakeGhp = "ghp_" + "a".repeat(36);
+  const fakeSk = "sk-" + "a".repeat(24);
+  const broken = path.join(d, "broken.md");
+  fs.writeFileSync(
+    broken,
+    makeValidBrief({
+      status: "Status: Approved",
+      vision: [
+        "- Untyped claim without any tag. Source: S1:src/app.mjs:1",
+        "- [speculation] Invalid tag name. Source: S1:src/app.mjs:2",
+        "- [observed] [hypothesis] Double tag on one bullet. Source: S1:src/app.mjs:3",
+      ].join("\n"),
+      structure: [
+        "- [observed] Missing source citation entirely.",
+        "- [observed] Dangling citation. Source: S9:README.md:1",
+      ].join("\n"),
+      detail: [
+        "- [observed] Unlabeled placeholder TODO and <subject> and TBD in prose. Source: S1:src/app.mjs:5",
+        `- [observed] Leaked keys ${fakeAwsKey} and ${fakeGhp} and ${fakeSk}. Source: S1:src/app.mjs:6`,
+        "- [observed] -----BEGIN RSA PRIVATE KEY----- leaked. Source: S1:src/app.mjs:7",
+      ].join("\n"),
+      gaps: [
+        "- [contradiction] Only cites a single location. Source: S1:src/app.mjs:10",
+        "- [gap] Gap without Not supplied or question mark.",
+      ].join("\n"),
+      triage: "| Item | Summary |\n|---|---|\n| T1 | No action choices offered |",
+    })
+  );
+  const rBroken = runNode(lintTool, [broken]);
+  assert.equal(rBroken.status, 1, rBroken.stdout);
+  assert.match(rBroken.stdout, /\[invalid-status\]/);
+  assert.match(rBroken.stdout, /\[missing-tag\]/);
+  assert.match(rBroken.stdout, /\[invalid-tag\]/);
+  assert.match(rBroken.stdout, /\[missing-citation\]/);
+  assert.match(rBroken.stdout, /\[dangling-source\]/);
+  assert.match(rBroken.stdout, /\[contradiction-single-source\]/);
+  assert.match(rBroken.stdout, /\[missing-triage-columns\]/);
+  assert.match(rBroken.stdout, /\[unlabeled-placeholder\]/);
+  assert.match(rBroken.stdout, /\[secret-leak\]/);
+
+  // Bad CLI args -> exit 2
+  assert.equal(runNode(lintTool, []).status, 2);
+  assert.equal(runNode(lintTool, [path.join(d, "missing.md")]).status, 2);
+  assert.equal(runNode(lintTool, ["--flag", broken]).status, 2);
+  assert.equal(runNode(lintTool, [broken, emptyDoc]).status, 2);
+});
+
+test("extract-playbooks: core guide, 4 lazy playbooks (<= 3072 bytes each), template, and thin SKILL.md dispatch exist and align", () => {
+  const skillDir = path.join(repoRoot, "skills", "riftspec-blueprints");
+  const skill = fs.readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
+  assert.match(skill, /^## EXTRACT$/m);
+  assert.ok(skill.includes("scripts/riftspec-blueprints-extract-inventory.mjs"));
+  assert.ok(skill.includes("scripts/riftspec-blueprints-extract-lint.mjs"));
+  assert.ok(skill.includes("assets/riftspec-blueprints-extract-brief-template.md"));
+  assert.ok(skill.includes("references/riftspec-blueprints-extract-guide.md"));
+
+  const guidePath = path.join(skillDir, "references", "riftspec-blueprints-extract-guide.md");
+  assert.ok(fs.existsSync(guidePath), "missing extract guide");
+
+  const tpl = fs.readFileSync(path.join(skillDir, "assets", "riftspec-blueprints-extract-brief-template.md"), "utf8");
+  assert.doesNotMatch(tpl, /^\s*>/m, "brief template must avoid > blockquotes for research-index compatibility");
+
+  for (const fam of ["docs", "codebase", "infra", "conversations"]) {
+    const rel = `references/riftspec-blueprints-extract-${fam}.md`;
+    const abs = path.join(skillDir, rel);
+    assert.ok(fs.existsSync(abs), `missing playbook ${rel}`);
+    const size = fs.statSync(abs).size;
+    assert.ok(size > 0 && size <= 3072, `${rel} size ${size} must be in 1..3072 bytes`);
+    assert.ok(skill.includes(rel), `SKILL.md must dispatch to ${rel}`);
+  }
 });

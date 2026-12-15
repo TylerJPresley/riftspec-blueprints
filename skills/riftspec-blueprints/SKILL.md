@@ -1,6 +1,6 @@
 ---
 name: riftspec-blueprints
-description: "Author, lint, export, and publish 3-layer Riftspec Blueprint specs — describe any subject as three zoom layers (Vision, Structure, Detail) so a person or a model can make it from the documents, export a blueprint stack into a single condensed file, or publish a blueprint and accompanying references into clean, prose-first publication Markdown (RFPs, whitepapers, executive briefs, or custom outlines) ready for Word or Google Docs. Use to write a blueprint by interviewing the owner and then writing the layers; to review or audit an existing blueprint, layer by layer; to build a subject from a blueprint, asking the person wherever it says `Not supplied:`; or to publish a blueprint into a human-readable prose write-up. Not for a quick note or a one-off answer."
+description: "Author, extract, lint, export, and publish 3-layer Riftspec Blueprint specs — describe any subject as three zoom layers (Vision, Structure, Detail) so a person or a model can make it from the documents, extract candidate intent from existing docs, codebases, infrastructure, or conversations into a cited brief before authoring, export a blueprint stack into a single condensed file, or publish a blueprint and accompanying references into clean, prose-first publication Markdown (RFPs, whitepapers, executive briefs, or custom outlines) ready for Word or Google Docs. Use to write a blueprint by interviewing the owner and then writing the layers; to extract and triage intent from existing artifacts before authoring; to review or audit an existing blueprint, layer by layer; to build a subject from a blueprint, asking the person wherever it says `Not supplied:`; or to publish a blueprint into a human-readable prose write-up. Not for a quick note or a one-off answer."
 license: "MIT"
 compatibility: "Plain Markdown; only the scripts in scripts/ need a Node.js LTS"
 metadata:
@@ -12,10 +12,11 @@ metadata:
 Intent: describe a subject in layers, each holding one kind of content, so anyone, person or model, can make the subject from the documents without asking. The stack is the spec that steers what gets built. It is loaded into models as context, so it stays light: context and intent at a high level, and no less than a maker needs.
 
 ## Choose the workflow
+- EXTRACT: reverse-engineer or synthesize existing docs, codebases, infrastructure/schemas, or conversations into a cited, lint-verified Intent Extraction Brief for Owner triage before AUTHOR. The request says extract, reverse-engineer, ingest, synthesize, or seed a blueprint from existing artifacts.
 - AUTHOR: write a blueprint, or review one. The request says document, specify, blueprint, plan, review or audit.
 - BUILD: make the subject from a blueprint that exists. The request says build, make, implement or create from it.
 - PUBLISH: transform an existing blueprint (and any extra reference documents) into clean, prose-first publication Markdown (RFP, whitepaper, executive brief, or a user-supplied outline) ready for Word or Google Docs. (For raw single-file blueprint concatenation preserving IDs, run `scripts/riftspec-blueprints.mjs export` instead.)
-- A request for both runs AUTHOR first, then BUILD or PUBLISH.
+- A request for extraction plus authoring runs EXTRACT (through Owner triage) first, then AUTHOR. A request for authoring plus implementation or publication runs AUTHOR first, then BUILD or PUBLISH.
 - A subject without purpose and parts (a quick note, a one-off answer) needs none of these.
 
 ## Files
@@ -23,21 +24,44 @@ Load a file when its job comes up, and no sooner.
 
 | Path | Load when |
 |---|---|
-| `references/riftspec-blueprints-guide.md` | Always first: the core guide (definitions, rules, how the layers depend on each other, procedure, formatting, views, separate files, where a project's blueprints live). |
+| `references/riftspec-blueprints-guide.md` | Always first for AUTHOR/BUILD: the core guide (definitions, rules, how the layers depend on each other, procedure, formatting, views, separate files, where a project's blueprints live). |
 | `references/riftspec-blueprints-guide-layer-1.md` | Interviewing for, writing or checking Layer 1. |
 | `references/riftspec-blueprints-guide-layer-2.md` | The same for Layer 2. |
 | `references/riftspec-blueprints-guide-layer-3.md` | The same for Layer 3, or building a part. |
 | `assets/riftspec-blueprints-template.md` | Starting a whole stack in one document. |
 | `assets/riftspec-blueprints-template-layer-1.md`, `assets/riftspec-blueprints-template-layer-2.md`, `assets/riftspec-blueprints-template-layer-3.md` | Starting one layer, one part's Detail, or a file of a stack in separate files. |
+| `assets/riftspec-blueprints-extract-brief-template.md` | Drafting an Intent Extraction Brief during EXTRACT. |
 | `references/riftspec-blueprints-example.md` | Unsure how Layers 1 and 2 look: a community garden, an idea. |
 | `references/riftspec-blueprints-example-todo-app/` | Unsure how all three layers look, or how a stack in separate files looks: a software product. |
 | `references/riftspec-blueprints-example-library-booking.md` | Writing an open-means spec for others to answer: the issuer fixes the need, parts, and limits and leaves the means `Not supplied:`. |
+| `references/riftspec-blueprints-extract-guide.md` | Running EXTRACT: untrusted-data rules, 4-step workflow, claim tags, and Owner triage handoff to AUTHOR. |
+| `references/riftspec-blueprints-extract-docs.md` | Lazy playbook: loaded only when EXTRACT sources include `docs`. |
+| `references/riftspec-blueprints-extract-codebase.md` | Lazy playbook: loaded only when EXTRACT sources include `codebase`. |
+| `references/riftspec-blueprints-extract-infra.md` | Lazy playbook: loaded only when EXTRACT sources include `infra`. |
+| `references/riftspec-blueprints-extract-conversations.md` | Lazy playbook: loaded only when EXTRACT sources include `conversations`. |
 | `references/riftspec-blueprints-publish-guide.md` | Publishing a blueprint and reference documents into prose-first publication Markdown (whitepapers, executive briefs, proposals, RFPs, or custom outlines). |
+| `scripts/riftspec-blueprints-extract-inventory.mjs` | Scanning local source directories/files into a deterministic Source Inventory (`S1..SN`, SHA-256, secret/binary guards) before drafting an Intent Extraction Brief. |
+| `scripts/riftspec-blueprints-extract-lint.mjs` | Linting an Intent Extraction Brief for valid schema, claim tags, citations, contradictions, code-only Vision guard, triage queue, placeholders, and secret leaks. |
 | `scripts/riftspec-blueprints-lint.mjs` | Linting a blueprint or folder, and the impact check. |
 | `scripts/riftspec-blueprints.mjs` | Condensing a blueprint for reading, exporting it as one concatenated blueprint document, or adding or deleting one list item with its cascade. |
 | `scripts/riftspec-blueprints-publish-inventory.mjs` | Extracting a fact and `Not supplied:` coverage inventory from a blueprint and optional `--ref` external files before publishing prose. |
 | `scripts/riftspec-blueprints-publish-lint.mjs` | Checking a published prose Markdown document for leaked blueprint IDs/scaffolding, raw HTML, bad heading hierarchy, and numbered list walls. |
 | `LICENSE` | Never: MIT. |
+
+## EXTRACT
+Turn existing artifacts into a cited, untrusted-until-triaged Intent Extraction Brief before writing any `rsb-*.md` blueprint files.
+1. Run `node scripts/riftspec-blueprints-extract-inventory.mjs <source-path>...` on local directories/files to register `S1..SN` with deterministic SHA-256 digests and secret/binary guards (for remote URLs or external exports, capture via harness-native tools or ask the Owner).
+2. Load `references/riftspec-blueprints-extract-guide.md` and **only** the lazy playbook(s) matching the active source families:
+
+| Source family | Lazy playbook (load only when active) |
+|---|---|
+| `docs` | `references/riftspec-blueprints-extract-docs.md` |
+| `codebase` | `references/riftspec-blueprints-extract-codebase.md` |
+| `infra` | `references/riftspec-blueprints-extract-infra.md` |
+| `conversations` | `references/riftspec-blueprints-extract-conversations.md` |
+
+3. Draft the Intent Extraction Brief from `assets/riftspec-blueprints-extract-brief-template.md` (`Status: Untrusted Draft — Pending Owner Triage`), tagging every claim (`[observed]`, `[hypothesis]`, `[contradiction]`, `[accident]`, `[gap]`) with `Source: S<n>:<loc>` (never `[observed]` in Layer 1 Vision from `codebase`/`infra` alone).
+4. Run `node scripts/riftspec-blueprints-extract-lint.mjs <brief.md>` until exit `0`, walk the Owner through `Owner Triage Queue` (`Keep / Accident / Change` or `Confirm / Drop`), flip to `Status: Triaged — Ready for AUTHOR`, and hand off into `AUTHOR`.
 
 ## AUTHOR
 1. Load the core guide. Resolve where the blueprints live (core guide, Where the blueprints live) and give that path to every script. Start from the template that fits the job (core guide, How to fill it out).
