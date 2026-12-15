@@ -59,7 +59,7 @@ const SECRET_EXTENSIONS = new Set([
 ]);
 
 const INFRA_EXTENSIONS = new Set([".tf", ".tfvars", ".hcl", ".sql", ".proto", ".graphql", ".gql", ".prisma"]);
-const DOC_EXTENSIONS = new Set([".md", ".markdown", ".txt", ".html", ".htm", ".rst", ".adoc"]);
+const DOC_EXTENSIONS = new Set([".md", ".markdown", ".txt", ".html", ".htm", ".rst", ".adoc", ".ronn"]);
 const CONVERSATION_RE = /(?:meeting|transcript|notes|chat|slack|email|memo|interview)/i;
 
 const MANIFEST_NAMES = new Set([
@@ -71,6 +71,41 @@ const MANIFEST_NAMES = new Set([
   "pom.xml",
   "composer.json",
   "makefile",
+  ".terraform-version",
+  ".tool-versions",
+  ".node-version",
+  ".python-version",
+  ".ruby-version",
+  ".nvmrc",
+  ".pre-commit-config.yaml",
+  ".pre-commit-config.yml",
+]);
+
+const SUPPRESSION_CAP = 40;
+const SUPPRESSION_RE =
+  /(?:#|\/\/|\/\*|<!--)\s*#?(?:checkov:skip|tfsec:ignore|tflint-ignore|nosec|nolint|trivy:ignore|kics-scan\s+ignore)\b/i;
+
+const GO_LIMIT_NAME_RE =
+  /(?:max|min|limit|size|len|timeout|retry|ttl|port|cost|factor|chunk|cap|window|hop|retention|budget|days|hours|bytes|version|work)/i;
+
+const HCL_LIMIT_KEY_RE =
+  /^(?:(?:max|min|desired|default|required|limit|retention|timeout|ttl|retry|retries|rate|quota|backup|volume|disk|memory|cpu|node|instance|http_put_response_hop)_[a-z0-9_]+|[a-z][a-z0-9_]*_(?:max|min|limit|cap|size|bytes|count|port|timeout|ttl|retry|retries|rate|quota|days|hours|seconds|ms|amount|version|period|window|hop_limit|capacity|unavailable))$/;
+
+const SUBPROCESS_RES = [
+  /\b(exec(?:abs)?\.Command(?:Context)?)\s*\(/g,
+  /\b(child_process\.(?:spawn|execFile)(?:Sync)?)\s*\(/g,
+  /\b(subprocess\.(?:run|Popen))\s*\(/g,
+];
+
+const NOISE_URL_HOSTS = new Set([
+  "shields.io",
+  "img.shields.io",
+  "opensource.org",
+  "www.opensource.org",
+  "spdx.org",
+  "www.spdx.org",
+  "creativecommons.org",
+  "www.creativecommons.org",
 ]);
 
 function failUsage(msg) {
@@ -186,9 +221,14 @@ function isInfraPath(relPosix, textSnippet = "") {
   return false;
 }
 
+function isFixturePath(relPosix) {
+  return /(?:^|\/)(?:testdata|fixtures)\//.test(relPosix.toLowerCase());
+}
+
 function classifyFileFamily(relPosix, textSnippet = "") {
   if (isInfraPath(relPosix, textSnippet)) return "infra";
   if (isManifestPath(relPosix)) return "codebase";
+  if (isFixturePath(relPosix)) return "codebase";
   const base = path.posix.basename(relPosix);
   if (CONVERSATION_RE.test(base)) return "conversations";
   const ext = path.posix.extname(base.toLowerCase());
@@ -199,7 +239,7 @@ function classifyFileFamily(relPosix, textSnippet = "") {
 function isTestPath(relPosix) {
   const lower = relPosix.toLowerCase();
   const base = path.posix.basename(lower);
-  if (/(?:^|\/)(?:tests?|__tests__|spec)\//.test(lower)) return true;
+  if (/(?:^|\/)(?:tests?|__tests__|spec|testdata|fixtures)\//.test(lower)) return true;
   if (/\.(?:test|spec)\.[^.]+$/.test(base)) return true;
   if (/_test\.[^.]+$/.test(base) || /^test_[^/]+$/.test(base)) return true;
   return false;
@@ -217,10 +257,74 @@ function isEntrypointPath(relPosix, text = "") {
   const lower = relPosix.toLowerCase();
   const base = path.posix.basename(lower);
   if (isTestPath(relPosix)) return false;
+  if (lower.endsWith(".go")) {
+    if (text) {
+      return /^\s*package\s+main\b/m.test(text) && /^\s*func\s+main\s*\(/m.test(text);
+    }
+    return base === "main.go";
+  }
   if (/^(?:main|index|app|server|cli|gate)\.[^.]+$/.test(base)) return true;
   if (/^(?:bin|cmd)\//.test(lower)) return true;
   if (text.startsWith("#!/")) return true;
   return false;
+}
+
+function extractMarkdownH1(text) {
+  const lines = text.split(/\r?\n/);
+  let fence = null;
+  for (const raw of lines) {
+    const trimmed = raw.trim();
+    const fm = trimmed.match(/^(`{3,}|~{3,})/);
+    if (fm) {
+      if (!fence) {
+        const rest = trimmed.slice(fm[1].length);
+        if (fm[1][0] !== "`" || !rest.includes("`")) {
+          fence = { ch: fm[1][0], len: fm[1].length };
+          continue;
+        }
+      } else if (fm[1][0] === fence.ch && fm[1].length >= fence.len && trimmed === fm[1]) {
+        fence = null;
+        continue;
+      }
+    }
+    if (fence) continue;
+    const m = raw.match(/^#\s+(.+)$/);
+    if (m) return m[1].trim();
+  }
+  return null;
+}
+
+function isNoiseUrl(cleanedUrl) {
+  try {
+    const u = new URL(cleanedUrl);
+    const host = u.hostname.toLowerCase();
+    const pathname = u.pathname.toLowerCase();
+    if (NOISE_URL_HOSTS.has(host)) return true;
+    if ((host === "w3.org" || host === "www.w3.org") && pathname.startsWith("/2000/svg")) return true;
+    if ((host === "apache.org" || host === "www.apache.org") && pathname.startsWith("/licenses")) return true;
+    if (pathname.includes("/licenses/")) return true;
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+function isCommentLine(line) {
+  return /^\s*(?:\/\/|#|\/\*|\*|--)/.test(line);
+}
+
+function hasLeadingLicenseHeader(lines) {
+  const limit = Math.min(lines.length, 25);
+  let sawLicenseKeyword = false;
+  for (let i = 0; i < limit; i++) {
+    const t = lines[i].trim();
+    if (!t) continue;
+    if (!isCommentLine(lines[i])) break;
+    if (/\b(?:copyright|license|licensed|spdx)\b/i.test(t)) {
+      sawLicenseKeyword = true;
+    }
+  }
+  return sawLicenseKeyword;
 }
 
 function sanitizeUrl(rawUrl) {
@@ -245,6 +349,7 @@ const docsList = [];
 const externalCalls = [];
 const envVars = new Map(); // name -> Set("S1:path:line")
 const hardLimits = new Map(); // "NAME = VAL" -> Set("S1:path:line")
+const suppressions = [];
 const skipped = [];
 
 let totalReadableFiles = 0;
@@ -295,13 +400,20 @@ function scanTextSignals(sourceId, relPosix, text, family) {
   if (isTestPath(relPosix)) {
     testsList.push(`\`${sourceId}:${relPosix}\``);
   }
-  if (family === "docs" || family === "conversations") {
-    const h1 = (text.match(/^#\s+(.+)$/m) || [])[1];
-    docsList.push(`\`${sourceId}:${relPosix}\` [${family}]${h1 ? ` — "${h1.trim()}"` : ""}`);
+  if ((family === "docs" || family === "conversations") && !isFixturePath(relPosix)) {
+    const h1 = extractMarkdownH1(text);
+    docsList.push(`\`${sourceId}:${relPosix}\` [${family}]${h1 ? ` — "${h1}"` : ""}`);
   }
 
   // Skip code-signal extraction on pure prose docs/conversations to avoid noise
   if (family === "docs" || family === "conversations") return;
+
+  const ext = path.posix.extname(relPosix).toLowerCase();
+  const isGoFile = ext === ".go";
+  const isHclFile = ext === ".tf" || ext === ".tfvars" || ext === ".hcl";
+  const inLeadingLicense = hasLeadingLicenseHeader(lines);
+  let pastLeadingHeader = false;
+  let inGoConstBlock = false;
 
   const seenUrlsInFile = new Set();
   const envPatterns = [
@@ -312,25 +424,57 @@ function scanTextSignals(sourceId, relPosix, text, family) {
     /\bos\.environ\[\s*['"]([A-Z][A-Z0-9_]{1,})['"]\s*\]/g,
     /\bos\.getenv\(\s*['"]([A-Z][A-Z0-9_]{1,})['"]/g,
     /\bos\.Getenv\(\s*"([A-Z][A-Z0-9_]{1,})"\s*\)/g,
+    /\blookup\(\s*['"]env['"]\s*,\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]/g,
   ];
 
   const limitRe =
     /\b((?:MAX|MIN|LIMIT|DEFAULT|TIMEOUT|TTL|RETRY|RETRIES|RATE|QUOTA)_[A-Z0-9_]+|[A-Z][A-Z0-9_]*_(?:MAX|MIN|LIMIT|CAP|TIMEOUT|TTL|RETRY|RETRIES|SIZE|BYTES|COUNT|PORT|RATE|QUOTA|INTERVAL|WINDOW|DAYS|HOURS|SECONDS|MS|MB|KB|GB))\s*[:=]\s*(\d+(?:[._]\d+)?(?:\s*\*\s*\d+)*)\b/g;
 
   const urlRe = /https?:\/\/[^\s'"`<>)\]]+/g;
+  const ghaExprRe = /\$\{\{([^}]+)\}\}/g;
+  const ghaRefRe = /\b(?:vars|secrets)\.([A-Za-z_][A-Za-z0-9_]*)\b/g;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+    const trimmedLine = line.trim();
     const lineNo = i + 1;
     const loc = `${sourceId}:${relPosix}:${lineNo}`;
 
-    // URLs (sanitized: query/auth stripped)
-    let um;
-    while ((um = urlRe.exec(line)) !== null) {
-      const cleaned = sanitizeUrl(um[0].replace(/[.,;:]$/, ""));
-      if (cleaned && !seenUrlsInFile.has(cleaned)) {
-        seenUrlsInFile.add(cleaned);
-        externalCalls.push(`\`${loc}\`: \`${cleaned}\``);
+    if (trimmedLine && !isCommentLine(line)) {
+      pastLeadingHeader = true;
+    }
+
+    // Suppressions & policy override comments
+    if (SUPPRESSION_RE.test(line)) {
+      const snippet = trimmedLine.length > 160 ? `${trimmedLine.slice(0, 157)}...` : trimmedLine;
+      suppressions.push(`\`${loc}\` — ${snippet}`);
+    }
+
+    // URLs (sanitized: query/auth stripped; filter noise & license headers)
+    const skipUrlLine =
+      isCommentLine(line) &&
+      ((inLeadingLicense && !pastLeadingHeader && i < 25) ||
+        /\b(?:copyright|license|licensed|spdx)\b/i.test(line));
+    if (!skipUrlLine) {
+      urlRe.lastIndex = 0;
+      let um;
+      while ((um = urlRe.exec(line)) !== null) {
+        const cleaned = sanitizeUrl(um[0].replace(/[.,;:]$/, ""));
+        if (cleaned && !isNoiseUrl(cleaned) && !seenUrlsInFile.has(cleaned)) {
+          seenUrlsInFile.add(cleaned);
+          externalCalls.push(`\`${loc}\`: \`${cleaned}\``);
+        }
+      }
+    }
+
+    // Subprocess spawns in code
+    if (!isCommentLine(line)) {
+      for (const sre of SUBPROCESS_RES) {
+        sre.lastIndex = 0;
+        let sm;
+        while ((sm = sre.exec(line)) !== null) {
+          externalCalls.push(`\`${loc}\`: subprocess \`${sm[1]}\``);
+        }
       }
     }
 
@@ -342,8 +486,17 @@ function scanTextSignals(sourceId, relPosix, text, family) {
         addMapSet(envVars, em[1], loc);
       }
     }
-    if (/^(?:ENV|ARG)\s+([A-Z][A-Z0-9_]{1,})\b/.test(line.trim())) {
-      const dm = line.trim().match(/^(?:ENV|ARG)\s+([A-Z][A-Z0-9_]{1,})\b/);
+    ghaExprRe.lastIndex = 0;
+    let gm;
+    while ((gm = ghaExprRe.exec(line)) !== null) {
+      ghaRefRe.lastIndex = 0;
+      let rm;
+      while ((rm = ghaRefRe.exec(gm[1])) !== null) {
+        addMapSet(envVars, rm[1], loc);
+      }
+    }
+    if (/^(?:ENV|ARG)\s+([A-Z][A-Z0-9_]{1,})\b/.test(trimmedLine)) {
+      const dm = trimmedLine.match(/^(?:ENV|ARG)\s+([A-Z][A-Z0-9_]{1,})\b/);
       if (dm) addMapSet(envVars, dm[1], loc);
     }
 
@@ -353,6 +506,58 @@ function scanTextSignals(sourceId, relPosix, text, family) {
     while ((lm = limitRe.exec(line)) !== null) {
       const key = `${lm[1]} = ${lm[2].replace(/\s+/g, " ")}`;
       addMapSet(hardLimits, key, loc);
+    }
+
+    // Go const declarations (single-line and multi-line const (...) blocks; numeric/shift expressions only)
+    if (isGoFile) {
+      if (/^const\s*\(\s*(?:\/\/.*)?$/.test(trimmedLine)) {
+        inGoConstBlock = true;
+      } else if (inGoConstBlock && /^\)/.test(trimmedLine)) {
+        inGoConstBlock = false;
+      } else {
+        let goMatch = null;
+        if (inGoConstBlock) {
+          goMatch = trimmedLine.match(/^([A-Za-z_][A-Za-z0-9_]*)(?:\s+[A-Za-z0-9_.*]+)?\s*=\s*(.+)$/);
+        } else {
+          goMatch = trimmedLine.match(/^const\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s+[A-Za-z0-9_.*]+)?\s*=\s*(.+)$/);
+        }
+        if (goMatch) {
+          const name = goMatch[1];
+          const rhs = goMatch[2].replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/, "").trim();
+          if (/^\(?\s*\d+(?:[._]\d+)?(?:\s*(?:<<|>>|\*|\/|\+|-)\s*\d+(?:[._]\d+)?)*\s*\)?$/.test(rhs)) {
+            if (GO_LIMIT_NAME_RE.test(name) || /(?:<<|>>|\*)/.test(rhs)) {
+              const normVal = rhs.replace(/\s+/g, " ");
+              addMapSet(hardLimits, `${name} = ${normVal}`, loc);
+            }
+          }
+        }
+      }
+    }
+
+    // HCL/Terraform snake_case limit/policy attributes (numeric or version constraint values only; never secrets/ARNs)
+    if (isHclFile && !isCommentLine(line)) {
+      const hm = trimmedLine.match(/^([a-z][a-z0-9_]*)\s*=\s*(.+)$/);
+      if (hm && HCL_LIMIT_KEY_RE.test(hm[1])) {
+        const key = hm[1];
+        const rawVal = hm[2].replace(/\s*(?:#|\/\/).*$/, "").trim();
+        let parsedVal = null;
+        if (/^\d+(?:\.\d+)?$/.test(rawVal)) {
+          parsedVal = rawVal;
+        } else {
+          const qNum = rawVal.match(/^"(\d+(?:\.\d+)?)"$/);
+          if (qNum) {
+            parsedVal = qNum[1];
+          } else if (key.endsWith("_version") || key === "version") {
+            const qVer = rawVal.match(
+              /^"((?:(?:>=|<=|~>|!=|=|>|<)\s*)?\d+(?:\.\d+){0,2}(?:\s*,\s*(?:(?:>=|<=|~>|!=|=|>|<)\s*)?\d+(?:\.\d+){0,2})*)"$/
+            );
+            if (qVer) parsedVal = qVer[1];
+          }
+        }
+        if (parsedVal !== null) {
+          addMapSet(hardLimits, `${key} = ${parsedVal}`, loc);
+        }
+      }
     }
   }
 }
@@ -662,7 +867,7 @@ function processDirectory(sourceId, rawArg) {
 
   let dirFamily = "codebase";
   if (dirReadable === 0) dirFamily = "skipped";
-  else if (codeCount === 0 && infraCount > 0) dirFamily = "infra";
+  else if (infraCount > 0 && infraCount >= codeCount) dirFamily = "infra";
   else if (codeCount === 0 && infraCount === 0 && convCount > 0 && docCount === 0) dirFamily = "conversations";
   else if (codeCount === 0 && infraCount === 0 && (docCount > 0 || convCount > 0)) dirFamily = "docs";
 
@@ -735,6 +940,17 @@ for (const entry of [...hardLimits.keys()].sort(asciiCompare)) {
   envAndLimitsLines.push(`- Limit \`${entry}\` (${locs})`);
 }
 
+function renderSuppressions(items) {
+  if (items.length === 0) return ["- None."];
+  const unique = [...new Set(items)];
+  const shown = unique.slice(0, SUPPRESSION_CAP).map((item) => `- ${item}`);
+  if (unique.length > SUPPRESSION_CAP) {
+    const overflow = unique.length - SUPPRESSION_CAP;
+    shown.push(`- ... and ${overflow} additional suppression(s) omitted (cap ${SUPPRESSION_CAP})`);
+  }
+  return shown;
+}
+
 const out = [
   "# Source Inventory",
   "",
@@ -767,6 +983,9 @@ const out = [
   "",
   "## Environment Variables & Hard-Coded Limits",
   ...(envAndLimitsLines.length > 0 ? envAndLimitsLines : ["- None."]),
+  "",
+  "## Suppressions & Policy Overrides",
+  ...renderSuppressions(suppressions),
   "",
   "## Skipped (Security & Binary)",
   ...renderList(skipped),

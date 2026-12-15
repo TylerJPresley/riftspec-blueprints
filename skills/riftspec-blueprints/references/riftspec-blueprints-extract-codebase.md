@@ -13,10 +13,11 @@ Code proves **what runs today**, never **why it was wanted**. When `Sources` con
 
 ## 3. Mapping Signals to Blueprint Layers
 - **Candidate Layer 1 (Vision):** Infer likely user jobs, actors/outsiders (from auth roles and external clients), and qualities (offline cache, retry loops) strictly as `[hypothesis]` citing the triggering code path.
-- **Candidate Layer 2 (Structure):** Map cohesive modules/packages to candidate parts (`[observed]`), internal interfaces/events to seams between parts, and outbound HTTP/SDK/DB clients to seams with outsiders.
-- **Candidate Layer 3 (Detail & Constraints):** Record concrete validation rules, state enums, concurrency locks, env var **names only** (never values), and hard-coded numeric limits (`MAX_ITEMS = 500`, timeouts, payload caps) as `[observed]` with exact `S<n>:<file>:<line>`.
+- **Candidate Layer 2 (Structure):** Map cohesive modules/packages to candidate parts (`[observed]`), internal interfaces/events to seams between parts, and outbound HTTP/SDK/DB/subprocess clients to seams with outsiders.
+- **Candidate Layer 3 (Detail & Constraints):** Record concrete validation rules, state enums, concurrency locks, env var **names only**, and hard-coded limits (`MAX_ITEMS = 500`, timeouts, payload caps) as atomic single-topic `[observed]` bullets citing every referenced `S<n>:<file>:<line>`.
+- **Protocol & wire-contract precision:** Preserve exact grammars, padded vs. unpadded encodings, framing/termination, KDF/AEAD params, and error contracts—never collapse distinct sibling encodings or formulas.
 
 ## 4. Spotting Accidents, Contradictions & Gaps
-- **Accidents (`[accident]`):** Flag dead code paths, commented-out logic, inconsistent validation across sibling routes, hardcoded workaround branches, and unscheduled cleanup timers for Owner `Keep / Accident / Change` triage.
+- **Accidents (`[accident]`):** Check runtime/language version (`go.mod`, `engines`, `python_requires`) plus inline comments and tests first so version-defined behavior is not misclassified; flag dead paths, inconsistent validation, workarounds, and unscheduled timers for `Keep / Accident / Change` triage.
 - **Contradictions (`[contradiction]`):** Flag conflicting limits or rules across two files (or code vs. tests/docs) citing `>= 2` distinct `S<n>:<loc>` locations.
 - **Gaps (`[gap]`):** Missing business goals, SLAs, retention rules, ownership, and authz intent become `[gap]` with `Not supplied:` or an Owner question (`?`).

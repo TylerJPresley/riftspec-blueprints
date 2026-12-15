@@ -26,11 +26,14 @@ Every external source (repository file, specification, SQL schema, wiki page, tr
    - Start from `assets/riftspec-blueprints-extract-brief-template.md`.
    - Keep `Status: Untrusted Draft — Pending Owner Triage` until the Owner triages the queue.
    - Tag every claim bullet in Sections 2–5 with **exactly one** tag and cite `Source: S<n>:<loc>` (or `Not supplied:` / Owner question for `[gap]`).
+   - In Layer 2 Structure, use **single-word candidate part slugs** (`[A-Za-z0-9]+`, no hyphens or spaces) so part names transfer cleanly to `rsb-2-structure.md` and `rsb-3-detail-<slug>.md`, and keep **static build/reference artifacts** (schemas, manpages, docs, vendored specs) separate from **runtime external seams** (live APIs, IdPs, SMTP, subprocesses, cloud services).
+   - Keep `## 6. Owner Triage Queue` **1-to-1 atomic**: give each hypothesis, contradiction, accident, or gap its own `T<n>` row—never bundle multiple defects or unresolved questions under one row.
    - Avoid Markdown `>` blockquotes for non-verbatim summaries so briefs parked under `_internal/research/findings/` remain compatible with `research-index.mjs --check`.
 4. **Lint, Triage & Hand Off to `AUTHOR`:**
    - Run `node scripts/riftspec-blueprints-extract-lint.mjs <brief.md>` and resolve every finding until exit `0`.
    - Walk the Owner through `## 6. Owner Triage Queue` one narrow plane at a time (`Keep / Accident / Change` or `Confirm / Drop`), never rubber-stamping hypotheses or code accidents.
-   - Once triaged, record decisions in the queue, flip the top-matter line to `Status: Triaged — Ready for AUTHOR`, and hand off into `AUTHOR`: confirmed items seed `### Verified Baseline`, and unresolved items enter `questions.md` as `Not supplied:`.
+   - Once triaged, record decisions in the queue (leaving zero `Pending` rows), flip the top-matter line to `Status: Triaged — Ready for AUTHOR`, and hand off into `AUTHOR`: confirmed items seed `### Verified Baseline`, and unresolved items enter `questions.md` as `Not supplied:`.
+   - **Single-owner `Not supplied:` placement in `AUTHOR`:** Declare each unresolved gap **once** at its owning layer or part file (`rsb-*.md`) and cross-reference by ID elsewhere instead of repeating `Not supplied:` across multiple layers.
 
 ## 3. Claim Tags & Evidence Rules
 

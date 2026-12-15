@@ -20,7 +20,7 @@ This brief synthesizes candidate blueprint intent from the registered sources be
 
 ## 3. Candidate Layer 2: Structure
 
-- [observed] State observed modules, parts, seams between parts, or seams with outsiders. Source: S1:src/module.mjs:1
+- [observed] State observed modules, single-word candidate part slugs (`[A-Za-z0-9]+`), seams between parts, or runtime external seams (keep static build/reference artifacts separate from runtime outsiders). Source: S1:src/module.mjs:1
 - [hypothesis] State inferred part boundary or scenario path awaiting Owner confirmation. Source: S1:src/router.mjs:1
 
 ## 4. Candidate Layer 3: Detail & Constraints
@@ -35,6 +35,8 @@ This brief synthesizes candidate blueprint intent from the registered sources be
 - [gap] Describe missing intent, security/permission rule, or owner-only fact as Not supplied: what must the Owner decide?
 
 ## 6. Owner Triage Queue
+
+<!-- Keep 1-to-1 atomic rows (never bundle multiple defects or gaps under one T<n>); clear every Pending decision before flipping Status to Triaged — Ready for AUTHOR. -->
 
 | ID | Candidate Item | Tag | Owner Action | Decision |
 |---|---|---|---|---|

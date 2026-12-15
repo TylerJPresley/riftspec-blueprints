@@ -227,11 +227,12 @@ function makeValidBrief(overrides = {}) {
   const triage =
     overrides.triage ??
     [
-      "| Item | Summary | Owner Action | Decision |",
-      "|---|---|---|---|",
-      "| T1 | Offline caching hypothesis | Confirm / Drop | Pending |",
-      "| T2 | Title length 80 vs 200 chars | Keep / Accident / Change | Pending |",
-      "| T3 | 7-day deleted task cache | Keep / Accident / Change | Pending |",
+      "| ID | Candidate Item | Tag | Owner Action | Decision |",
+      "|---|---|---|---|---|",
+      "| T1 | Offline caching hypothesis | hypothesis | Confirm / Drop | Pending |",
+      "| T2 | Title length 80 vs 200 chars | contradiction | Keep / Accident / Change | Pending |",
+      "| T3 | 7-day deleted task cache | accident | Keep / Accident / Change | Pending |",
+      "| T4 | Closed account retention policy | gap | Confirm / Drop | Pending |",
     ].join("\n");
 
   return [
@@ -278,7 +279,20 @@ test("extract-lint: accepts valid standalone brief and brief with YAML frontmatt
   assert.match(r1.stdout, /extract-lint: OK \(brief\.md\)/);
 
   const triaged = path.join(d, "triaged.md");
-  fs.writeFileSync(triaged, makeValidBrief({ status: "Status: Triaged — Ready for AUTHOR" }));
+  fs.writeFileSync(
+    triaged,
+    makeValidBrief({
+      status: "Status: Triaged — Ready for AUTHOR",
+      triage: [
+        "| ID | Candidate Item | Tag | Owner Action | Decision |",
+        "|---|---|---|---|---|",
+        "| T1 | Offline caching hypothesis | hypothesis | Confirm / Drop | Confirm |",
+        "| T2 | Title length 80 vs 200 chars | contradiction | Keep / Accident / Change | Change (200 chars) |",
+        "| T3 | 7-day deleted task cache | accident | Keep / Accident / Change | Accident (remove timer) |",
+        "| T4 | Closed account retention policy | gap | Confirm / Drop | Confirm (30 days) |",
+      ].join("\n"),
+    })
+  );
   const r2 = runNode(lintTool, [triaged]);
   assert.equal(r2.status, 0, r2.stdout + r2.stderr);
 
@@ -560,4 +574,379 @@ test("extract-lint regression (P2 & P3): parses Sources Family column without pa
   const r3 = runNode(lintTool, [p3]);
   assert.equal(r3.status, 1, r3.stdout + r3.stderr);
   assert.match(r3.stdout, /\[contradiction-single-source\]/);
+});
+
+test("extract-inventory E2E upgrades: suppressions (with cap), infra-dominant dirFamily, expanded manifests/Go entrypoints/limits/env/subprocesses, URL noise filtering, fixture exclusion, .ronn, and fenced H1 ignore", () => {
+  const d = mk("ext-inv-e2e-");
+
+  // Source 1: Infra-dominant repo with suppressions, dotfiles, HCL limits, CI secrets/vars, Ansible env lookup
+  const infraRepo = path.join(d, "infra-lab");
+  fs.mkdirSync(path.join(infraRepo, "terraform"), { recursive: true });
+  fs.mkdirSync(path.join(infraRepo, ".github", "workflows"), { recursive: true });
+  fs.mkdirSync(path.join(infraRepo, "ansible"), { recursive: true });
+  fs.mkdirSync(path.join(infraRepo, "scripts"), { recursive: true });
+
+  fs.writeFileSync(
+    path.join(infraRepo, "terraform", "versions.tf"),
+    'terraform {\n  required_version = ">= 1.6.0"\n}\n'
+  );
+  fs.writeFileSync(
+    path.join(infraRepo, "terraform", "eks.tf"),
+    [
+      'resource "aws_eks_node_group" "main" {',
+      "  #checkov:skip=CKV_AWS_341:IMDS hop limit 2 needed for pods",
+      "  http_put_response_hop_limit = 2",
+      "  volume_size                 = 50",
+      "  max_size                    = 5",
+      "  min_size                    = 1",
+      "  desired_size                = 2",
+      '  role_arn                    = "arn:aws:iam::123456789012:role/eks-node"',
+      '  api_secret                  = "never-leak-hcl-secret"',
+      "}",
+    ].join("\n") + "\n"
+  );
+  fs.writeFileSync(
+    path.join(infraRepo, "terraform", "logs.tf"),
+    [
+      'resource "aws_cloudwatch_log_group" "app" {',
+      "  # tfsec:ignore:aws-cloudwatch-log-group-customer-key",
+      "  # tflint-ignore: aws_resource_missing_tags",
+      "  retention_in_days = 30",
+      "}",
+      'resource "aws_budgets_budget" "monthly" {',
+      '  limit_amount = "50"',
+      "}",
+    ].join("\n") + "\n"
+  );
+  fs.writeFileSync(
+    path.join(infraRepo, ".github", "workflows", "ci.yml"),
+    [
+      "name: CI",
+      "on: [push]",
+      "jobs:",
+      "  plan:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - name: Configure",
+      "        # trivy:ignore:AVD-AWS-0001",
+      "        # kics-scan ignore-line",
+      "        run: echo ${{ vars.TF_VERSION }} ${{ secrets.AWS_ROLE_ARN }}",
+    ].join("\n") + "\n"
+  );
+  fs.writeFileSync(
+    path.join(infraRepo, "ansible", "playbook-deploy.yml"),
+    [
+      "- hosts: localhost",
+      "  vars:",
+      "    target_env: \"{{ lookup('env', 'ANSIBLE_TARGET_ENV', default='do-not-leak-default') }}\"",
+    ].join("\n") + "\n"
+  );
+  fs.writeFileSync(path.join(infraRepo, "Makefile"), "all:\n\techo ok\n");
+  fs.writeFileSync(path.join(infraRepo, "scripts", "check.py"), "import subprocess\n# nosec B603\nsubprocess.run(['echo', 'hi'])\n");
+  for (const mf of [
+    ".terraform-version",
+    ".tool-versions",
+    ".node-version",
+    ".python-version",
+    ".ruby-version",
+    ".nvmrc",
+    ".pre-commit-config.yaml",
+    ".pre-commit-config.yml",
+  ]) {
+    fs.writeFileSync(path.join(infraRepo, mf), "1.0.0\n");
+  }
+
+  // Source 2: Go + JS + Python codebase with polyglot entrypoints, Go consts, subprocesses, noise URLs, testdata/fixtures, .ronn, fenced H1
+  const codeRepo = path.join(d, "crypto-cli");
+  fs.mkdirSync(path.join(codeRepo, "cmd", "tool"), { recursive: true });
+  fs.mkdirSync(path.join(codeRepo, "extra", "tool-plugin-batch"), { recursive: true });
+  fs.mkdirSync(path.join(codeRepo, "src"), { recursive: true });
+  fs.mkdirSync(path.join(codeRepo, "testdata"), { recursive: true });
+  fs.mkdirSync(path.join(codeRepo, "fixtures"), { recursive: true });
+  fs.mkdirSync(path.join(codeRepo, "doc"), { recursive: true });
+
+  fs.writeFileSync(path.join(codeRepo, "go.mod"), "module example.com/tool\n\ngo 1.24\n");
+  fs.writeFileSync(
+    path.join(codeRepo, "cmd", "tool", "tool.go"),
+    [
+      "// Copyright 2025 The Tool Authors.",
+      "// Licensed under BSD; see https://developers.google.com/open-source/licenses/bsd",
+      "package main",
+      'import "os/exec"',
+      "const maxLineLength = 64",
+      "const (",
+      "  chunkSize = 64 * 1024",
+      "  bufCap = 1 << 16",
+      '  banner = "do-not-emit-string-const"',
+      ")",
+      "func main() {",
+      '  _ = exec.Command("tool-plugin-batch") // nolint:gosec',
+      "}",
+    ].join("\n") + "\n"
+  );
+  fs.writeFileSync(
+    path.join(codeRepo, "cmd", "tool", "parse.go"),
+    "package main\nfunc parseFlags() {}\n"
+  );
+  fs.writeFileSync(
+    path.join(codeRepo, "extra", "tool-plugin-batch", "main.go"),
+    [
+      "package main",
+      'import "golang.org/x/sys/execabs"',
+      "func main() {",
+      '  _ = execabs.Command("helper")',
+      "}",
+    ].join("\n") + "\n"
+  );
+  fs.writeFileSync(
+    path.join(codeRepo, "src", "runner.mjs"),
+    [
+      "// SVG: https://www.w3.org/2000/svg",
+      "// Badge: https://img.shields.io/badge/build-passing-green",
+      "// License: https://opensource.org/licenses/MIT https://spdx.org/licenses/MIT https://creativecommons.org/licenses/by/4.0/ https://www.apache.org/licenses/LICENSE-2.0",
+      'const endpoint = "https://api.service.example.com/v2/run";',
+      "child_process.spawn('worker', []);",
+      "child_process.execFile('/usr/bin/env', ['node']);",
+    ].join("\n") + "\n"
+  );
+  fs.writeFileSync(
+    path.join(codeRepo, "src", "worker.py"),
+    "import subprocess\nsubprocess.Popen(['worker'])\n"
+  );
+  fs.writeFileSync(path.join(codeRepo, "testdata", "sample.txt"), "test vector text\n");
+  fs.writeFileSync(path.join(codeRepo, "fixtures", "note.md"), "# Fixture Heading\n");
+  fs.writeFileSync(path.join(codeRepo, "doc", "tool.1.ronn"), "# tool(1) -- file encryption\n");
+  fs.writeFileSync(
+    path.join(codeRepo, "README.md"),
+    [
+      "```sh",
+      "# Alice generates a key",
+      "tool-keygen -o key.txt",
+      "```",
+      "",
+      "~~~bash",
+      "# Bob decrypts a file",
+      "~~~",
+      "",
+      "# Real Tool Title",
+    ].join("\n") + "\n"
+  );
+
+  // Source 3: Infra-only with > 40 suppressions to verify cap + overflow notice
+  const manySupDir = path.join(d, "many-sup");
+  fs.mkdirSync(manySupDir, { recursive: true });
+  const supLines = [];
+  for (let i = 1; i <= 45; i++) {
+    supLines.push(`# checkov:skip=CKV_AWS_${i}: override ${i}`);
+  }
+  fs.writeFileSync(path.join(manySupDir, "main.tf"), supLines.join("\n") + "\n");
+
+  const r = runNode(inventoryTool, [infraRepo, codeRepo]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const out = r.stdout;
+
+  // Section exists and sits right before ## Skipped (Security & Binary)
+  const supIdx = out.indexOf("## Suppressions & Policy Overrides");
+  const skipIdx = out.indexOf("## Skipped (Security & Binary)");
+  assert.ok(supIdx !== -1, "missing ## Suppressions & Policy Overrides");
+  assert.ok(supIdx < skipIdx, "Suppressions section must appear before Skipped section");
+
+  const supSection = out.slice(supIdx, skipIdx);
+  assert.match(supSection, /S1:terraform\/eks\.tf:2` — #checkov:skip=CKV_AWS_341/);
+  assert.match(supSection, /S1:terraform\/logs\.tf:2` — # tfsec:ignore/);
+  assert.match(supSection, /S1:terraform\/logs\.tf:3` — # tflint-ignore/);
+  assert.match(supSection, /S1:\.github\/workflows\/ci\.yml:8` — # trivy:ignore/);
+  assert.match(supSection, /S1:\.github\/workflows\/ci\.yml:9` — # kics-scan ignore-line/);
+  assert.match(supSection, /S1:scripts\/check\.py:2` — # nosec B603/);
+  assert.match(supSection, /S2:cmd\/tool\/tool\.go:12` — .*nolint:gosec/);
+
+  // dirFamily inference: infraRepo (5 infra files vs 10 codebase/manifests? wait let's check!)
+  // Wait: infraRepo has 8 manifest dotfiles + Makefile + scripts/check.py; let's test infra-dominant separately too!
+  // Manifests list includes all 8 new dotfiles
+  const manifestsSection = out.split("## Manifests & Dependencies")[1].split("## Entrypoints")[0];
+  for (const mf of [
+    ".terraform-version",
+    ".tool-versions",
+    ".node-version",
+    ".python-version",
+    ".ruby-version",
+    ".nvmrc",
+    ".pre-commit-config.yaml",
+    ".pre-commit-config.yml",
+  ]) {
+    assert.ok(manifestsSection.includes(`S1:${mf}`), `missing manifest ${mf}`);
+  }
+
+  // Go entrypoints: tool.go & extra/tool-plugin-batch/main.go included; cmd/tool/parse.go excluded
+  const entrySection = out.split("## Entrypoints")[1].split("## Infrastructure & Schemas")[0];
+  assert.match(entrySection, /S2:cmd\/tool\/tool\.go/);
+  assert.match(entrySection, /S2:extra\/tool-plugin-batch\/main\.go/);
+  assert.doesNotMatch(entrySection, /cmd\/tool\/parse\.go/);
+
+  // Env vars & limits (Go consts, HCL snake_case, GHA vars/secrets, Ansible lookup; zero secret values)
+  const envSection = out.split("## Environment Variables & Hard-Coded Limits")[1].split("## Suppressions & Policy Overrides")[0];
+  assert.match(envSection, /Env var `TF_VERSION`/);
+  assert.match(envSection, /Env var `AWS_ROLE_ARN`/);
+  assert.match(envSection, /Env var `ANSIBLE_TARGET_ENV`/);
+  assert.match(envSection, /Limit `maxLineLength = 64`/);
+  assert.match(envSection, /Limit `chunkSize = 64 \* 1024`/);
+  assert.match(envSection, /Limit `bufCap = 1 << 16`/);
+  assert.match(envSection, /Limit `http_put_response_hop_limit = 2`/);
+  assert.match(envSection, /Limit `retention_in_days = 30`/);
+  assert.match(envSection, /Limit `volume_size = 50`/);
+  assert.match(envSection, /Limit `max_size = 5`/);
+  assert.match(envSection, /Limit `min_size = 1`/);
+  assert.match(envSection, /Limit `desired_size = 2`/);
+  assert.match(envSection, /Limit `limit_amount = 50`/);
+  assert.match(envSection, /Limit `required_version = >= 1\.6\.0`/);
+  assert.doesNotMatch(out, /never-leak-hcl-secret/);
+  assert.doesNotMatch(out, /do-not-leak-default/);
+  assert.doesNotMatch(out, /do-not-emit-string-const/);
+  assert.doesNotMatch(envSection, /role_arn/);
+
+  // External calls: subprocesses detected, noise URLs filtered, real API URL kept
+  const extSection = out.split("## External Calls & Outsiders")[1].split("## Environment Variables & Hard-Coded Limits")[0];
+  assert.match(extSection, /api\.service\.example\.com\/v2\/run/);
+  assert.match(extSection, /exec\.Command/);
+  assert.match(extSection, /execabs\.Command/);
+  assert.match(extSection, /child_process\.spawn/);
+  assert.match(extSection, /child_process\.execFile/);
+  assert.match(extSection, /subprocess\.run/);
+  assert.match(extSection, /subprocess\.Popen/);
+  assert.doesNotMatch(extSection, /w3\.org\/2000\/svg/);
+  assert.doesNotMatch(extSection, /shields\.io/);
+  assert.doesNotMatch(extSection, /opensource\.org/);
+  assert.doesNotMatch(extSection, /spdx\.org/);
+  assert.doesNotMatch(extSection, /creativecommons\.org/);
+  assert.doesNotMatch(extSection, /apache\.org\/licenses/);
+  assert.doesNotMatch(extSection, /developers\.google\.com\/open-source\/licenses\/bsd/);
+
+  // Docs & Tests: testdata/ and fixtures/ excluded from Docs, included in Tests; .ronn included; fenced H1 ignored
+  const docsSection = out.split("## Docs & Captured Texts")[1].split("## External Calls & Outsiders")[0];
+  const testsSection = out.split("## Tests")[1].split("## Docs & Captured Texts")[0];
+  assert.doesNotMatch(docsSection, /testdata\/sample\.txt/);
+  assert.doesNotMatch(docsSection, /fixtures\/note\.md/);
+  assert.match(testsSection, /S2:testdata\/sample\.txt/);
+  assert.match(testsSection, /S2:fixtures\/note\.md/);
+  assert.match(docsSection, /S2:doc\/tool\.1\.ronn/);
+  assert.match(docsSection, /S2:README\.md` \[docs\] — "Real Tool Title"/);
+  assert.doesNotMatch(docsSection, /Alice generates a key/);
+  assert.doesNotMatch(docsSection, /Bob decrypts a file/);
+
+  // Infra-dominant repo (infraCount >= codeCount with codeCount > 0) infers infra
+  const infraDom = path.join(d, "infra-dominant");
+  fs.mkdirSync(path.join(infraDom, "terraform"), { recursive: true });
+  fs.mkdirSync(path.join(infraDom, ".github", "workflows"), { recursive: true });
+  fs.writeFileSync(path.join(infraDom, "terraform", "main.tf"), 'resource "null_resource" "a" {}\n');
+  fs.writeFileSync(path.join(infraDom, "terraform", "vpc.tf"), 'resource "null_resource" "b" {}\n');
+  fs.writeFileSync(path.join(infraDom, ".github", "workflows", "ci.yml"), "name: CI\non: [push]\n");
+  fs.writeFileSync(path.join(infraDom, "Makefile"), "all:\n\techo ok\n");
+  fs.writeFileSync(path.join(infraDom, "helper.sh"), "#!/bin/sh\necho ok\n");
+
+  const rDom = runNode(inventoryTool, [infraDom]);
+  assert.equal(rDom.status, 0, rDom.stderr);
+  assert.match(rDom.stdout, /\|\s*S1\s*\|.*\|\s*directory\s*\|\s*infra\s*\|/);
+  const domSup = rDom.stdout.split("## Suppressions & Policy Overrides")[1].split("## Skipped (Security & Binary)")[0];
+  assert.match(domSup, /- None\./);
+
+  // Suppressions cap (40) with overflow count
+  const rCapSup = runNode(inventoryTool, [manySupDir]);
+  assert.equal(rCapSup.status, 0, rCapSup.stderr);
+  const capSupSection = rCapSup.stdout.split("## Suppressions & Policy Overrides")[1].split("## Skipped (Security & Binary)")[0];
+  const supBullets = capSupSection.trim().split("\n").filter((l) => l.startsWith("- `S1:"));
+  assert.equal(supBullets.length, 40, `expected 40 capped suppressions, got ${supBullets.length}`);
+  assert.match(capSupSection, /5\s+additional|5\s+more/i);
+});
+
+test("extract-lint E2E upgrades: strict 64-hex sha256 ([invalid-source-hash]), Triaged vs Pending ([untriaged-pending]), and triage category coverage ([missing-triage-coverage])", () => {
+  const d = mk("ext-lint-e2e-");
+
+  // 1a. Invalid sha256 digest fails [invalid-source-hash]
+  const badSha = path.join(d, "bad-sha.md");
+  fs.writeFileSync(
+    badSha,
+    makeValidBrief({
+      sources: [
+        "| ID | Path / Origin | Family | Provenance |",
+        "|---|---|---|---|",
+        "| S1 | `legacy-app/` | codebase | sha256:not-64-hex-chars |",
+        "| S2 | `notes/stakeholder-meeting.md` | conversations | captured:2026-04-15 |",
+      ].join("\n"),
+    })
+  );
+  const rBadSha = runNode(lintTool, [badSha]);
+  assert.equal(rBadSha.status, 1, rBadSha.stdout);
+  assert.match(rBadSha.stdout, /\[invalid-source-hash\]/);
+
+  // 1b. sha256:skipped-large-file is accepted
+  const largeSha = path.join(d, "large-sha.md");
+  fs.writeFileSync(
+    largeSha,
+    makeValidBrief({
+      sources: [
+        "| ID | Path / Origin | Family | Provenance |",
+        "|---|---|---|---|",
+        "| S1 | `legacy-app/` | codebase | sha256:skipped-large-file |",
+        "| S2 | `notes/stakeholder-meeting.md` | conversations | captured:2026-04-15 |",
+      ].join("\n"),
+    })
+  );
+  const rLargeSha = runNode(lintTool, [largeSha]);
+  assert.equal(rLargeSha.status, 0, rLargeSha.stdout + rLargeSha.stderr);
+
+  // 2. Triaged status with Pending row fails [untriaged-pending]
+  const pendingTriaged = path.join(d, "pending-triaged.md");
+  fs.writeFileSync(
+    pendingTriaged,
+    makeValidBrief({
+      status: "Status: Triaged — Ready for AUTHOR",
+      triage: [
+        "| ID | Candidate Item | Tag | Owner Action | Decision |",
+        "|---|---|---|---|---|",
+        "| T1 | Offline caching hypothesis | hypothesis | Confirm / Drop | Confirm |",
+        "| T2 | Title length 80 vs 200 chars | contradiction | Keep / Accident / Change | Pending |",
+        "| T3 | 7-day deleted task cache | accident | Keep / Accident / Change | Accident |",
+        "| T4 | Closed account retention policy | gap | Confirm / Drop | Confirm |",
+      ].join("\n"),
+    })
+  );
+  const rPending = runNode(lintTool, [pendingTriaged]);
+  assert.equal(rPending.status, 1, rPending.stdout);
+  assert.match(rPending.stdout, /\[untriaged-pending\]/);
+
+  // 3a. Omitting [accident] category even when "Keep / Accident / Change" appears in Owner Action fails [missing-triage-coverage]
+  const missingAcc = path.join(d, "missing-acc.md");
+  fs.writeFileSync(
+    missingAcc,
+    makeValidBrief({
+      triage: [
+        "| ID | Candidate Item | Tag | Owner Action | Decision |",
+        "|---|---|---|---|---|",
+        "| T1 | Offline caching hypothesis | hypothesis | Confirm / Drop | Pending |",
+        "| T2 | Title length 80 vs 200 chars | contradiction | Keep / Accident / Change | Pending |",
+        "| T3 | Second conflict | contradiction | Keep / Accident / Change | Pending |",
+        "| T4 | Closed account retention policy | gap | Confirm / Drop | Pending |",
+      ].join("\n"),
+    })
+  );
+  const rMissingAcc = runNode(lintTool, [missingAcc]);
+  assert.equal(rMissingAcc.status, 1, rMissingAcc.stdout);
+  assert.match(rMissingAcc.stdout, /\[missing-triage-coverage\]/);
+  assert.match(rMissingAcc.stdout, /accident/i);
+
+  // 3b. Too few triage rows compared to distinct non-observed tag count fails [missing-triage-coverage]
+  const tooFew = path.join(d, "too-few.md");
+  fs.writeFileSync(
+    tooFew,
+    makeValidBrief({
+      triage: [
+        "| ID | Candidate Item | Tag | Owner Action | Decision |",
+        "|---|---|---|---|---|",
+        "| T1 | Bundled hypothesis contradiction accident gap | hypothesis | Keep / Accident / Change | Pending |",
+      ].join("\n"),
+    })
+  );
+  const rTooFew = runNode(lintTool, [tooFew]);
+  assert.equal(rTooFew.status, 1, rTooFew.stdout);
+  assert.match(rTooFew.stdout, /\[missing-triage-coverage\]/);
 });

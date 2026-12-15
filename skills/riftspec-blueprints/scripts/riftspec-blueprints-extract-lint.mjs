@@ -86,6 +86,7 @@ let currentSection = null;
 let seenFirstH2 = false;
 let titleFound = false;
 let statusFound = false;
+let statusValue = null;
 let sourcesIdCol = 0;
 let sourcesFamilyCol = null;
 const sectionLines = new Map(); // key -> lineNo
@@ -170,6 +171,7 @@ for (let i = startIndex; i < lines.length; i++) {
     if (sm) {
       statusFound = true;
       const val = sm[1].trim();
+      statusValue = val;
       if (!VALID_STATUSES.has(val)) {
         add(
           lineNo,
@@ -217,9 +219,22 @@ for (let i = startIndex; i < lines.length; i++) {
           }
         }
       }
-      const provMatch = cells.map((c) => c.match(/\b(?:sha256:|url:|captured:)\S+/i)).find(Boolean) || null;
+      const provMatch = cells.map((c) => cleanCell(c).match(/\b(sha256|url|captured):([^\s|]*)/i)).find(Boolean) || null;
       if (idMatch && famMatch && provMatch) {
-        declaredSources.set(idMatch[1], { family: famMatch[1].toLowerCase(), line: lineNo });
+        const scheme = provMatch[1].toLowerCase();
+        const rawVal = provMatch[2].replace(/[`*_.,;:)]+$/, "");
+        if (scheme === "sha256") {
+          if (!/^[0-9a-fA-F]{64}$/.test(rawVal) && rawVal !== "skipped-large-file") {
+            add(
+              lineNo,
+              "invalid-source-hash",
+              `source "${idMatch[1]}" has invalid sha256 digest "${rawVal}" (must be 64 hex characters or "skipped-large-file")`
+            );
+          }
+        }
+        if (scheme === "sha256" || rawVal.length > 0) {
+          declaredSources.set(idMatch[1], { family: famMatch[1].toLowerCase(), line: lineNo });
+        }
       }
     } else {
       const cleaned = stripInlineCode(trimmed);
@@ -227,9 +242,22 @@ for (let i = startIndex; i < lines.length; i++) {
       const famMatch =
         cleaned.match(/\bFamily:\s*(docs|codebase|infra|conversations)\b/i) ||
         cleaned.match(/\b(docs|codebase|infra|conversations)\b/i);
-      const provMatch = trimmed.match(/\b(?:sha256:|url:|captured:)\S+/i);
+      const provMatch = trimmed.match(/\b(sha256|url|captured):([^\s|`*]*)/i);
       if (idMatch && famMatch && provMatch) {
-        declaredSources.set(idMatch[1], { family: famMatch[1].toLowerCase(), line: lineNo });
+        const scheme = provMatch[1].toLowerCase();
+        const rawVal = provMatch[2].replace(/[`*_.,;:)]+$/, "");
+        if (scheme === "sha256") {
+          if (!/^[0-9a-fA-F]{64}$/.test(rawVal) && rawVal !== "skipped-large-file") {
+            add(
+              lineNo,
+              "invalid-source-hash",
+              `source "${idMatch[1]}" has invalid sha256 digest "${rawVal}" (must be 64 hex characters or "skipped-large-file")`
+            );
+          }
+        }
+        if (scheme === "sha256" || rawVal.length > 0) {
+          declaredSources.set(idMatch[1], { family: famMatch[1].toLowerCase(), line: lineNo });
+        }
       }
     }
     continue;
@@ -286,6 +314,7 @@ const allSourcesCodeOrInfra =
   [...declaredSources.values()].every((s) => s.family === "codebase" || s.family === "infra");
 
 let triageNeeded = false;
+const presentNonObservedTags = new Set();
 
 for (const claim of claims) {
   const noCode = stripInlineCode(claim.text);
@@ -321,7 +350,10 @@ for (const claim of claims) {
 
   if (!tag) continue;
 
-  if (tag !== "observed") triageNeeded = true;
+  if (tag !== "observed") {
+    triageNeeded = true;
+    presentNonObservedTags.add(tag);
+  }
 
   if (claim.section === "vision" && tag === "observed" && allSourcesCodeOrInfra) {
     add(
@@ -348,53 +380,157 @@ for (const claim of claims) {
   }
 }
 
-// Check Owner Triage Queue when triage is needed
-if (triageNeeded && sectionLines.has("triage")) {
+// Parse Owner Triage Queue items (table rows and list items)
+if (sectionLines.has("triage")) {
   const ACTION_RE = /\b(?:Keep|Accident|Change|Confirm|Drop)\b/i;
-  let hasValidTriage = false;
+  const cleanCell = (c) => c.replace(/^[`*_]+|[`*_]+$/g, "").trim();
+  const splitRow = (row) =>
+    row
+      .replace(/^\|/, "")
+      .replace(/\|$/, "")
+      .split("|")
+      .map((c) => cleanCell(c));
 
-  // Check list items
-  for (const entry of triageLines) {
-    if (/^\s*(?:[-*+]|\d+\.)\s+/.test(entry.raw) && ACTION_RE.test(entry.raw)) {
-      hasValidTriage = true;
-      break;
+  const triageItems = []; // { kind: "list"|"table", line, raw, cells?, tagCol?, decisionCol?, actionCol?, hasAction }
+  let tableHeaderHasActions = false;
+  let tagCol = null;
+  let decisionCol = null;
+  let actionCol = null;
+  let inTableBody = false;
+
+  for (let k = 0; k < triageLines.length; k++) {
+    const entry = triageLines[k];
+    const cur = entry.trimmed;
+    const next = triageLines[k + 1]?.trimmed || "";
+
+    if (/^\|/.test(cur) && /^\|\s*:?-{2,}/.test(next)) {
+      const headers = splitRow(cur);
+      tableHeaderHasActions = ACTION_RE.test(cur);
+      tagCol = headers.findIndex((h) => /^(?:tags?|category|type)$/i.test(h));
+      if (tagCol === -1) tagCol = null;
+      decisionCol = headers.findIndex((h) => /^(?:decision|status|outcome|resolution)$/i.test(h));
+      if (decisionCol === -1) decisionCol = null;
+      actionCol = headers.findIndex((h) => /action/i.test(h));
+      if (actionCol === -1) actionCol = null;
+      inTableBody = false;
+      continue;
+    }
+    if (/^\|\s*:?-{2,}/.test(cur)) {
+      inTableBody = true;
+      continue;
+    }
+    if (inTableBody && /^\|/.test(cur)) {
+      const cells = splitRow(cur);
+      triageItems.push({
+        kind: "table",
+        line: entry.line,
+        raw: entry.raw,
+        cells,
+        tagCol,
+        decisionCol,
+        actionCol,
+        hasAction: tableHeaderHasActions || ACTION_RE.test(cur),
+      });
+      continue;
+    }
+
+    if (!/^\|/.test(cur)) {
+      inTableBody = false;
+      tableHeaderHasActions = false;
+      tagCol = null;
+      decisionCol = null;
+      actionCol = null;
+    }
+
+    if (/^\s*(?:[-*+]|\d+\.)\s+/.test(entry.raw)) {
+      triageItems.push({
+        kind: "list",
+        line: entry.line,
+        raw: entry.raw,
+        hasAction: ACTION_RE.test(entry.raw),
+      });
     }
   }
 
-  // Check Markdown tables (require at least 1 data row, and action terms in header or data row)
-  if (!hasValidTriage) {
-    let tableHeaderHasActions = false;
-    let inTableBody = false;
-    for (let k = 0; k < triageLines.length; k++) {
-      const cur = triageLines[k].trimmed;
-      const next = triageLines[k + 1]?.trimmed || "";
-      if (/^\|/.test(cur) && /^\|\s*:?-{2,}/.test(next)) {
-        tableHeaderHasActions = ACTION_RE.test(cur);
-        inTableBody = false;
-        continue;
-      }
-      if (/^\|\s*:?-{2,}/.test(cur)) {
-        inTableBody = true;
-        continue;
-      }
-      if (inTableBody && /^\|/.test(cur)) {
-        if (tableHeaderHasActions || ACTION_RE.test(cur)) {
-          hasValidTriage = true;
-          break;
+  // Triaged vs Pending check
+  if (statusValue === "Triaged — Ready for AUTHOR") {
+    for (const item of triageItems) {
+      let isPending = false;
+      if (item.kind === "table") {
+        const idx = item.decisionCol !== null && item.decisionCol < item.cells.length ? item.decisionCol : item.cells.length - 1;
+        const val = item.cells[idx] || "";
+        if (/\bpending\b/i.test(val)) isPending = true;
+      } else {
+        if (
+          /\b(?:Decision|Status)\s*:\s*Pending\b/i.test(item.raw) ||
+          /[\(\[]\s*Pending\s*[\)\]]/i.test(item.raw) ||
+          /(?:—|-|\|)\s*Pending\s*$/i.test(item.raw) ||
+          /\bPending\s*$/i.test(item.raw)
+        ) {
+          isPending = true;
         }
-      } else if (!/^\|/.test(cur)) {
-        inTableBody = false;
-        tableHeaderHasActions = false;
+      }
+      if (isPending) {
+        add(
+          item.line,
+          "untriaged-pending",
+          'Status is "Triaged — Ready for AUTHOR" but Owner Triage Queue item is still "Pending"'
+        );
       }
     }
   }
 
-  if (!hasValidTriage) {
-    add(
-      sectionLines.get("triage"),
-      "missing-triage-columns",
-      "Owner Triage Queue must offer explicit Owner actions (Keep, Accident, Change, or Confirm/Drop) when hypotheses, contradictions, accidents, or gaps exist"
-    );
+  // Check Owner Triage Queue when triage is needed
+  if (triageNeeded) {
+    const hasValidTriage = triageItems.some((item) => item.hasAction);
+    if (!hasValidTriage) {
+      add(
+        sectionLines.get("triage"),
+        "missing-triage-columns",
+        "Owner Triage Queue must offer explicit Owner actions (Keep, Accident, Change, or Confirm/Drop) when hypotheses, contradictions, accidents, or gaps exist"
+      );
+    }
+
+    // Check category coverage: item count >= distinct non-observed tag count AND every present category referenced
+    const CATEGORY_RES = {
+      hypothesis: /\bhypothes(?:is|es)\b/i,
+      contradiction: /\bcontradictions?\b/i,
+      accident: /\baccidents?\b/i,
+      gap: /\bgaps?\b/i,
+    };
+    const coveredCategories = new Set();
+    for (const item of triageItems) {
+      let haystack = "";
+      if (item.kind === "table" && item.tagCol !== null && item.tagCol < item.cells.length) {
+        haystack = item.cells[item.tagCol];
+      } else if (item.kind === "table") {
+        haystack = item.cells
+          .filter((_, idx) => idx !== item.actionCol)
+          .join(" ")
+          .replace(/\bKeep\s*\/\s*Accident\s*\/\s*Change\b/gi, "");
+      } else {
+        haystack = item.raw.replace(/\bKeep\s*\/\s*Accident\s*\/\s*Change\b/gi, "");
+      }
+      for (const [cat, re] of Object.entries(CATEGORY_RES)) {
+        if (re.test(haystack)) coveredCategories.add(cat);
+      }
+    }
+
+    const missingCategories = [...presentNonObservedTags].filter((cat) => !coveredCategories.has(cat));
+    if (triageItems.length < presentNonObservedTags.size || missingCategories.length > 0) {
+      const details = [];
+      if (triageItems.length < presentNonObservedTags.size) {
+        details.push(`found ${triageItems.length} queue item(s) for ${presentNonObservedTags.size} distinct non-[observed] tag categories`);
+      }
+      if (missingCategories.length > 0) {
+        details.push(`missing tag category coverage: ${missingCategories.join(", ")}`);
+      }
+      add(
+        sectionLines.get("triage"),
+        "missing-triage-coverage",
+        `Owner Triage Queue must cover every non-[observed] claim category present in Sections 2-5 (${details.join("; ")})`
+      );
+    }
   }
 }
 
