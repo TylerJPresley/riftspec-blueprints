@@ -353,10 +353,11 @@ function extractDocHeadings(text, ext) {
     return headings;
   }
   if (HTML_EXTENSIONS.has(ext)) {
-    // Strip HTML comments and <pre>/<script>/<style> blocks while preserving exact line numbers
-    const sanitized = text
-      .replace(/<!--[\s\S]*?-->/g, preserveNewlines)
-      .replace(/<(pre|script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, preserveNewlines);
+    // Strip HTML comments and <pre>/<script>/<style> blocks in a single left-to-right pass preserving line numbers
+    const sanitized = text.replace(
+      /(?:<!--[\s\S]*?-->|<(pre|script|style)\b[^>]*>[\s\S]*?<\/\1\s*>)/gi,
+      preserveNewlines
+    );
     const re = /<h([1-3])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi;
     for (const hm of sanitized.matchAll(re)) {
       const level = Number(hm[1]);

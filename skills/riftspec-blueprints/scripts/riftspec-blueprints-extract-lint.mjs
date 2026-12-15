@@ -476,7 +476,7 @@ if (sectionLines.has("triage")) {
       if (item.kind === "table") {
         const idx = item.decisionCol !== null && item.decisionCol < item.cells.length ? item.decisionCol : item.cells.length - 1;
         const val = (item.cells[idx] || "").replace(/[*_`]/g, "").trim();
-        if (/\bpending\b/i.test(val)) isPending = true;
+        if (/^pending\b/i.test(val) || /\b(?:status|decision)\s*:\s*pending\b/i.test(val)) isPending = true;
       } else {
         const normRaw = item.raw.replace(/[*_`]/g, "").trim();
         if (

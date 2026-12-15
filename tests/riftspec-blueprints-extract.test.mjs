@@ -1156,4 +1156,42 @@ test("extract-inventory: emits bounded L<n> section outlines for Markdown and HT
   const rCap = runNode(inventoryTool, [capDir]);
   assert.equal(rCap.status, 0, rCap.stderr);
   assert.match(rCap.stdout, /doc-10\.md` \[docs\]\n  - \.\.\. and 15 additional heading\(s\) omitted/);
+
+  // Unclosed <!-- inside <script> must not swallow later headings
+  const scriptHtml = path.join(d, "script-comment.html");
+  fs.writeFileSync(
+    scriptHtml,
+    [
+      "<html><body>",
+      "<script>const s = '<!-- not a real comment';</script>",
+      "<h2>Real Heading After Script</h2>",
+      "<!-- <h2>Real Commented Heading</h2> -->",
+      "</body></html>",
+    ].join("\n") + "\n"
+  );
+  const rScript = runNode(inventoryTool, [scriptHtml]);
+  assert.equal(rScript.status, 0, rScript.stderr);
+  assert.match(rScript.stdout, /L3 `## Real Heading After Script`/);
+  assert.doesNotMatch(rScript.stdout, /Real Commented Heading/);
+});
+
+test("extract-lint: allows settled 'Not supplied: pending <external>' decisions under Triaged while still rejecting Pending status", () => {
+  const d = mk("ext-lint-pending-prose-");
+  const okBrief = path.join(d, "triaged-prose-pending.md");
+  fs.writeFileSync(
+    okBrief,
+    makeValidBrief({
+      status: "Status: Triaged — Ready for AUTHOR",
+      triage: [
+        "| ID | Candidate Item | Tag | Owner Action | Owner Decision |",
+        "|---|---|---|---|---|",
+        "| T1 | Offline caching hypothesis | hypothesis | Confirm / Drop | Confirm |",
+        "| T2 | Title length contradiction | contradiction | Keep / Accident / Change | Keep 80-char limit |",
+        "| T3 | 7-day deleted task cache | accident | Keep / Accident / Change | Accident (drop) |",
+        "| T4 | Closed account retention gap | gap | Confirm / Drop | Not supplied: pending legal review |",
+      ].join("\n"),
+    })
+  );
+  const rOk = runNode(lintTool, [okBrief]);
+  assert.equal(rOk.status, 0, rOk.stdout);
 });
