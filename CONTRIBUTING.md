@@ -15,11 +15,11 @@ Trunk-based. Every change is a short-lived branch from `main`, merged by pull re
 
 - Commits: Use conventional types (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`). One coherent change per commit. Each commit builds and passes all checks (`node gate.mjs` must pass). A bug fix carries its regression test in the same commit. A pushed commit is corrected with a new commit, never force-pushed.
 - Changelog: Update [CHANGELOG.md](CHANGELOG.md) when you add a feature or fix a bug.
-- When you change the guide or To-Do App example: Update the worked examples, README, `docs/example-exported.md`, `docs/example-published.md`, and `docs/publish.md` so they agree. When you change the lint script, add a test. Every example must lint with 0 warnings.
+- When you change the guide or To-Do App example: Update the worked examples, README, `docs/extract.md`, `docs/example-extract-brief.md`, `docs/example-exported.md`, `docs/example-published.md`, and `docs/publish.md` so they agree. When you change a lint or inventory script, add a test. Every example must lint with 0 warnings.
 
 ## Standards
 
-Exact build, test, lint, and publish commands: see [AGENTS.md](AGENTS.md).
+Exact build, test, lint, extract, and publish commands: see [AGENTS.md](AGENTS.md).
 
 Testing: run `npm test` to run every test.
 
@@ -29,7 +29,7 @@ Documents: check documents with the lint script. When you add or change an examp
 
 Dependencies: none. All scripts run on Node.js 22+ only.
 
-Style: the skill folder holds only `SKILL.md`, `LICENSE`, `references/` (the guides and examples), `assets/` (the templates) and `scripts/` (the lint, tool, and publishing scripts). Nothing is generated or copied from elsewhere.
+Style: the skill folder holds only `SKILL.md`, `LICENSE`, `references/` (the guides and examples), `assets/` (the templates) and `scripts/` (the lint, tool, extraction, and publishing scripts). Nothing is generated or copied from elsewhere.
 
 ## AI-assisted contributions
 

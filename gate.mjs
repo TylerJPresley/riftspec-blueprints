@@ -5,7 +5,8 @@
 // A CHECKS entry is [name, command, args, env?] (run with process.execPath, stdio inherited)
 // or [name, fn] where fn() returns an array of problem strings (non-empty fails).
 import { spawnSync } from 'node:child_process';
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { versionProblems } from './scripts/version-check.mjs';
@@ -43,7 +44,7 @@ function linksCheck() {
   return problems;
 }
 
-// --- version check (fn): guide Version equals the top released CHANGELOG heading, package.json and the skill's metadata ---
+// --- version check (fn): guide Version equals the top released CHANGELOG heading, package.json, skill metadata, README.md and CITATION.cff ---
 const versionCheck = () => versionProblems(root);
 
 // --- layout check (fn): the skill folder holds exactly SKILL.md, LICENSE, references/, assets/, scripts/; name equals folder ---
@@ -118,6 +119,39 @@ function templateProblems() {
   return problems;
 }
 
+// --- tests check (fn): run tests/*.test.mjs under an isolated TMPDIR and fail if any temp entries leak ---
+function runTests() {
+  const testDir = join(root, 'tests');
+  if (!existsSync(testDir)) return ['tests/ is missing'];
+  const tests = readdirSync(testDir)
+    .filter((f) => f.endsWith('.test.mjs'))
+    .sort()
+    .map((f) => join('tests', f));
+  if (tests.length === 0) return ['no test files found in tests/'];
+  const tmp = mkdtempSync(join(tmpdir(), 'gate-'));
+  let status = 1;
+  let leftovers = [];
+  try {
+    const env = { ...process.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp };
+    delete env.NODE_TEST_CONTEXT;
+    const r = spawnSync(process.execPath, ['--test', ...tests], {
+      cwd: root,
+      stdio: 'inherit',
+      env,
+    });
+    status = r.status;
+    leftovers = readdirSync(tmp).sort();
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+  const problems = [];
+  if (status !== 0) problems.push(`test suite exited with status ${status}`);
+  if (leftovers.length > 0) {
+    problems.push(`tests left ${leftovers.length} temp entries: ${leftovers.join(', ')}`);
+  }
+  return problems;
+}
+
 const LINT = 'skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs';
 const PUBLISH_LINT = 'skills/riftspec-blueprints/scripts/riftspec-blueprints-publish-lint.mjs';
 const EXTRACT_LINT = 'skills/riftspec-blueprints/scripts/riftspec-blueprints-extract-lint.mjs';
@@ -126,15 +160,7 @@ const CHECKS = [
   ['templates', templateProblems],
   ['links', linksCheck],
   ['layout', layoutCheck],
-  ['lint tests', process.execPath, ['--test', 'tests/riftspec-blueprints-lint.test.mjs']],
-  ['tool tests', process.execPath, ['--test', 'tests/riftspec-blueprints-tool.test.mjs']],
-  ['export tests', process.execPath, ['--test', 'tests/riftspec-blueprints-export.test.mjs']],
-  ['publish tests', process.execPath, ['--test', 'tests/riftspec-blueprints-publish.test.mjs']],
-  ['extract tests', process.execPath, ['--test', 'tests/riftspec-blueprints-extract.test.mjs']],
-  ['examples tests', process.execPath, ['--test', 'tests/riftspec-blueprints-examples.test.mjs']],
-  ['version check tests', process.execPath, ['--test', 'tests/version-check.test.mjs']],
-  ['links check tests', process.execPath, ['--test', 'tests/links-check.test.mjs']],
-  ['gate tests', process.execPath, ['--test', 'tests/gate.test.mjs']],
+  ['tests', runTests],
   ['example lint: garden', process.execPath, [LINT, `${REFS}/riftspec-blueprints-example.md`, '--strict']],
   ['example lint: todo app', process.execPath, [LINT, `${REFS}/riftspec-blueprints-example-todo-app`, '--strict']],
   ['example lint: library booking', process.execPath, [LINT, `${REFS}/riftspec-blueprints-example-library-booking.md`, '--strict']],

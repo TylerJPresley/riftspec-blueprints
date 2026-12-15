@@ -200,3 +200,60 @@ test("fence: an indented fence is read by the gate like the lint reads it", () =
   assert.equal(hits.length, 1, out);
   assert.match(hits[0], /scripts\/no-such-file\.mjs/);
 });
+
+function gateWithTestFile(testSource) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rsb-gate-tmp-"));
+  const parentTmp = path.join(dir, "parent-tmp");
+  fs.mkdirSync(parentTmp, { recursive: true });
+  try {
+    fs.copyFileSync(path.join(root, "gate.mjs"), path.join(dir, "gate.mjs"));
+    fs.cpSync(path.join(root, "scripts"), path.join(dir, "scripts"), { recursive: true });
+    fs.cpSync(path.join(root, ASSETS), path.join(dir, ASSETS), { recursive: true });
+    fs.writeFileSync(path.join(dir, "README.md"), "# R\n");
+    fs.writeFileSync(path.join(dir, "CONTRIBUTING.md"), "# C\n");
+    const skillDir = path.join(dir, "skills", "riftspec-blueprints");
+    fs.writeFileSync(path.join(skillDir, "LICENSE"), "MIT\n");
+    fs.writeFileSync(path.join(skillDir, "SKILL.md"), "---\nname: riftspec-blueprints\n---\n");
+    fs.mkdirSync(path.join(skillDir, "references"), { recursive: true });
+    fs.mkdirSync(path.join(skillDir, "scripts"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "tests"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "tests", "sample.test.mjs"), testSource);
+    const env = { ...process.env, TMPDIR: parentTmp, TMP: parentTmp, TEMP: parentTmp };
+    delete env.NODE_TEST_CONTEXT;
+    const r = spawnSync(process.execPath, ["gate.mjs"], { cwd: dir, encoding: "utf8", timeout: 60000, env });
+    const remainingParentTmp = fs.readdirSync(parentTmp);
+    return { status: r.status, out: `${r.stdout}${r.stderr}`, remainingParentTmp };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("gate: isolated TMPDIR passes clean tests and fails on leaked temp entries", () => {
+  const clean = gateWithTestFile([
+    'import test from "node:test";',
+    'import fs from "node:fs";',
+    'import os from "node:os";',
+    'import path from "node:path";',
+    'test("clean", () => {',
+    '  const d = fs.mkdtempSync(path.join(os.tmpdir(), "rsb-clean-"));',
+    '  fs.rmSync(d, { recursive: true, force: true });',
+    '});',
+  ].join("\n"));
+  assert.ok(!clean.out.includes("gate: tests failed"), clean.out);
+  assert.ok(clean.out.includes("gate: example lint: garden"), clean.out);
+  assert.deepEqual(clean.remainingParentTmp, []);
+
+  const leaking = gateWithTestFile([
+    'import test from "node:test";',
+    'import fs from "node:fs";',
+    'import os from "node:os";',
+    'import path from "node:path";',
+    'test("leaking", () => {',
+    '  fs.mkdtempSync(path.join(os.tmpdir(), "rsb-leaked-"));',
+    '});',
+  ].join("\n"));
+  assert.equal(leaking.status, 1, leaking.out);
+  assert.ok(leaking.out.includes("gate: tests failed"), leaking.out);
+  assert.match(leaking.out, /rsb-leaked-/);
+  assert.deepEqual(leaking.remainingParentTmp, []);
+});

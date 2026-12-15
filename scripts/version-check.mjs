@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // version-check.mjs: the guide's Version line is the single source of the version.
 // versionProblems(root) returns problem strings; empty means every copy agrees:
-// the top released CHANGELOG heading, package.json and the skill's metadata version.
+// the top released CHANGELOG heading, package.json, the skill's metadata version, README.md and CITATION.cff.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -36,6 +36,21 @@ export function versionProblems(root) {
     if (!existsSync(p)) { problems.push(`${f} is missing`); continue; }
     const m = readFileSync(p, 'utf8').match(/^\s+version:\s*"?([^"\s]+)"?\s*$/m);
     if (!m || m[1] !== version) problems.push(`${f} version ${m ? m[1] : 'missing'} does not equal guide Version ${version}`);
+  }
+
+  const readmePath = join(root, 'README.md');
+  if (!existsSync(readmePath)) problems.push(`README.md is missing`);
+  else {
+    const m = readFileSync(readmePath, 'utf8').match(/^Version:\s*`?([^`\s]+)`?/m);
+    if (!m || m[1] !== version) problems.push(`README.md version ${m ? m[1] : 'missing'} does not equal guide Version ${version}`);
+  }
+
+  const citationPath = join(root, 'CITATION.cff');
+  if (!existsSync(citationPath)) problems.push(`CITATION.cff is missing`);
+  else {
+    const m = readFileSync(citationPath, 'utf8').match(/^version:\s*(?:"([^"\s]+)"|'([^'\s]+)'|([^\s'"]+))\s*$/m);
+    const citationVersion = m && (m[1] || m[2] || m[3]);
+    if (!citationVersion || citationVersion !== version) problems.push(`CITATION.cff version ${citationVersion || 'missing'} does not equal guide Version ${version}`);
   }
   return problems;
 }

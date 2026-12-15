@@ -1727,15 +1727,16 @@ async function slowRead(args) {
   }
   return { bytes, tail, code: await exited };
 }
-function bigDir(body) {
+function bigDir(body, t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rsb-big-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const f = path.join(dir, "big.md");
   fs.writeFileSync(f, body);
   return f;
 }
 
-test("pipe: a lint with 3000 warnings read slowly delivers its final summary line", async () => {
-  const f = bigDir("# Big\n\n## Layer 1: Vision\n\n### 3. Value\n\n" + Array.from({ length: 4500 }, (_, i) => `${i + 1}. Realizes vision-9.${i}. Given ${"z ".repeat(40)}`).join("\n") + "\n");
+test("pipe: a lint with 3000 warnings read slowly delivers its final summary line", async (t) => {
+  const f = bigDir("# Big\n\n## Layer 1: Vision\n\n### 3. Value\n\n" + Array.from({ length: 4500 }, (_, i) => `${i + 1}. Realizes vision-9.${i}. Given ${"z ".repeat(40)}`).join("\n") + "\n", t);
   const r = await slowRead([f]);
   assert.ok(r.bytes > 500000, `got only ${r.bytes} bytes`);
   assert.match(r.tail, /riftspec-blueprints-lint: \d+ warning\(s\)\n$/);
@@ -1744,8 +1745,8 @@ test("pipe: a lint with 3000 warnings read slowly delivers its final summary lin
   assert.equal(s.bytes, r.bytes);
 });
 
-test("pipe: a large --impact run read slowly delivers its final INFO line and keeps its exit code", async () => {
-  const f = bigDir("# Big\n\n## Layer 1: Vision\n\n### 3. Value\n\n1. Given a, when b, then c.\n" + Array.from({ length: 3000 }, (_, i) => `${i + 2}. Realizes vision-3.1. Given x, when y, then ${"z ".repeat(40)}`).join("\n") + "\n");
+test("pipe: a large --impact run read slowly delivers its final INFO line and keeps its exit code", async (t) => {
+  const f = bigDir("# Big\n\n## Layer 1: Vision\n\n### 3. Value\n\n1. Given a, when b, then c.\n" + Array.from({ length: 3000 }, (_, i) => `${i + 2}. Realizes vision-3.1. Given x, when y, then ${"z ".repeat(40)}`).join("\n") + "\n", t);
   const r = await slowRead(["--impact", "vision-3.1", f]);
   assert.ok(r.bytes > 300000, `got only ${r.bytes} bytes`);
   assert.match(r.tail, /INFO impact: 3000 element\(s\) reached, deepest 1\n$/);
@@ -1774,9 +1775,9 @@ async function earlyClose(args) {
   return { code: await exited, err };
 }
 
-test("pipe: a reader that closes early gets no stack trace and the usual exit code", async () => {
-  const f = bigDir("# Big\n\n## Layer 1: Vision\n\n### 3. Value\n\n1. Given a, when b, then c.\n" + Array.from({ length: 3000 }, (_, i) => `${i + 2}. Realizes vision-3.1. Given x, when y, then ${"z ".repeat(40)}`).join("\n") + "\n");
-  const w = bigDir("# Big\n\n## Layer 1: Vision\n\n### 3. Value\n\n" + Array.from({ length: 4500 }, (_, i) => `${i + 1}. Realizes vision-9.${i}. Given ${"z ".repeat(40)}`).join("\n") + "\n");
+test("pipe: a reader that closes early gets no stack trace and the usual exit code", async (t) => {
+  const f = bigDir("# Big\n\n## Layer 1: Vision\n\n### 3. Value\n\n1. Given a, when b, then c.\n" + Array.from({ length: 3000 }, (_, i) => `${i + 2}. Realizes vision-3.1. Given x, when y, then ${"z ".repeat(40)}`).join("\n") + "\n", t);
+  const w = bigDir("# Big\n\n## Layer 1: Vision\n\n### 3. Value\n\n" + Array.from({ length: 4500 }, (_, i) => `${i + 1}. Realizes vision-9.${i}. Given ${"z ".repeat(40)}`).join("\n") + "\n", t);
   const cases = [
     [["--impact", "vision-3.1", f], 0],
     [["--impact", "vision-9.9", f], 1],

@@ -80,3 +80,51 @@ test("fence: an indented fence is read by the links check like the lint reads it
   const root = linkRoot({ "README.md": "# R\n\n    ```\n[x](no-such-file.md)\n    ```\n" }, t);
   assert.deepEqual(linkProblems(root), []);
 });
+
+test("links: headings with inline code preserve code text in GitHub-compatible anchors", (t) => {
+  const root = linkRoot({
+    "README.md": [
+      "# Guide",
+      "",
+      "- [Disk Memory](#5-disk-memory-_internal--deterministic-scripts)",
+      "- [Layer heading](#check-layer-heading)",
+      "- [Double ticks](#use-bar-and-foo-bar-baz-here)",
+      "- [Code link text](#syntax-amissingmd)",
+      "- [HTML heading](#see-alert-heading)",
+      "",
+      "### 5. Disk Memory (`_internal/`) & Deterministic Scripts",
+      "",
+      "#### Check: `layer-heading`",
+      "",
+      "## Use `` `bar` `` and ``foo `bar` baz`` here",
+      "",
+      "## Syntax `[a](missing.md)`",
+      "",
+      "## See <span>Alert</span> Heading",
+      "",
+    ].join("\n"),
+  }, t);
+  assert.deepEqual(linkProblems(root), []);
+});
+
+test("links: broken anchors to headings with inline code fail", (t) => {
+  const root = linkRoot({
+    "README.md": [
+      "# Guide",
+      "",
+      "- [Missing code text](#5-disk-memory---deterministic-scripts)",
+      "- [Stripped underscore](#5-disk-memory-internal--deterministic-scripts)",
+      "- [Missing check name](#check)",
+      "",
+      "### 5. Disk Memory (`_internal/`) & Deterministic Scripts",
+      "",
+      "#### Check: `layer-heading`",
+      "",
+    ].join("\n"),
+  }, t);
+  const p = linkProblems(root);
+  assert.equal(p.length, 3);
+  assert.match(p.join("\n"), /README\.md: broken anchor #5-disk-memory---deterministic-scripts/);
+  assert.match(p.join("\n"), /README\.md: broken anchor #5-disk-memory-internal--deterministic-scripts/);
+  assert.match(p.join("\n"), /README\.md: broken anchor #check/);
+});

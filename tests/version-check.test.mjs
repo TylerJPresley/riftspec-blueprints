@@ -9,7 +9,7 @@ import path from "node:path";
 import { versionProblems } from "../scripts/version-check.mjs";
 
 function fixture(t, over = {}) {
-  const v = { guide: "0.1.0", changelog: "0.1.0", pkg: "0.1.0", skill: "0.1.0", ...over };
+  const v = { guide: "0.1.0", changelog: "0.1.0", pkg: "0.1.0", skill: "0.1.0", readme: "0.1.0", citation: "0.1.0", ...over };
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "version-check-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const put = (rel, text) => {
@@ -20,6 +20,8 @@ function fixture(t, over = {}) {
   put("CHANGELOG.md", `# Changelog\n\n## Unreleased\n\n## ${v.changelog}\n`);
   put("package.json", JSON.stringify({ name: "riftspec-blueprints", version: v.pkg }));
   put("skills/riftspec-blueprints/SKILL.md", `---\nname: riftspec-blueprints\nmetadata:\n  version: "${v.skill}"\n---\n`);
+  put("README.md", `# Riftspec Blueprints\n\nVersion: \`${v.readme}\` (Public Beta)\n`);
+  put("CITATION.cff", `cff-version: 1.2.0\ntitle: "Riftspec Blueprints"\nversion: "${v.citation}"\n`);
   return root;
 }
 
@@ -45,6 +47,36 @@ test("missing package.json fails", (t) => {
   const root = fixture(t);
   fs.rmSync(path.join(root, "package.json"));
   assert.match(versionProblems(root).join("\n"), /package\.json is missing/);
+});
+
+test("README.md version differing from the guide fails", (t) => {
+  const p = versionProblems(fixture(t, { readme: "0.4.0" }));
+  assert.equal(p.length, 1);
+  assert.match(p[0], /README\.md version 0\.4\.0 does not equal guide Version 0\.1\.0/);
+});
+
+test("CITATION.cff version differing from the guide fails", (t) => {
+  const p = versionProblems(fixture(t, { citation: "0.4.0" }));
+  assert.equal(p.length, 1);
+  assert.match(p[0], /CITATION\.cff version 0\.4\.0 does not equal guide Version 0\.1\.0/);
+});
+
+test("CITATION.cff accepts single-quoted YAML version strings", (t) => {
+  const root = fixture(t);
+  fs.writeFileSync(path.join(root, "CITATION.cff"), `cff-version: 1.2.0\ntitle: "Riftspec Blueprints"\nversion: '0.1.0'\n`);
+  assert.deepEqual(versionProblems(root), []);
+  fs.writeFileSync(path.join(root, "CITATION.cff"), `cff-version: 1.2.0\ntitle: "Riftspec Blueprints"\nversion: '0.9.0'\n`);
+  assert.match(versionProblems(root).join("\n"), /CITATION\.cff version 0\.9\.0 does not equal guide Version 0\.1\.0/);
+});
+
+test("missing README.md or CITATION.cff fails", (t) => {
+  const root = fixture(t);
+  fs.rmSync(path.join(root, "README.md"));
+  fs.rmSync(path.join(root, "CITATION.cff"));
+  const p = versionProblems(root);
+  assert.equal(p.length, 2);
+  assert.match(p.join("\n"), /README\.md is missing/);
+  assert.match(p.join("\n"), /CITATION\.cff is missing/);
 });
 
 test("skill folder holds a SKILL.md named for its folder", () => {

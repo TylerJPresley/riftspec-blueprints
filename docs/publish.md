@@ -1,6 +1,6 @@
 # Publishing: Blueprints to Human-Readable Markdown
 
-Riftspec Blueprints ships a **`PUBLISH`** workflow alongside `AUTHOR` and `BUILD` for transforming a structured blueprint (and any accompanying reference documents) into cohesive, prose-first publication Markdown ready to copy and paste or import into **Microsoft Word**, **Google Docs**, Notion, or Pandoc.
+Riftspec Blueprints ships a **`PUBLISH`** workflow alongside `EXTRACT`, `AUTHOR`, and `BUILD` for transforming a structured blueprint (and any accompanying reference documents) into cohesive, prose-first publication Markdown ready to copy and paste or import into **Microsoft Word**, **Google Docs**, Notion, or Pandoc.
 
 ## When to Use `PUBLISH` vs. `riftspec-blueprints.mjs export`
 

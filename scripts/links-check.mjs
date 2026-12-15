@@ -18,14 +18,14 @@ function markdownFiles(dir, out = []) {
 }
 
 // A code span: a run of N backticks to the next run of N, on one line (the lint's rule).
-const CODE_SPAN = /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g;
+const CODE_SPAN = /(?<!`)(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)/g;
 
 // A fenced block opens at three or more backticks or tildes (a backtick row with another backtick after the run is text) and closes at a row of the same mark at least as long with nothing after it.
 const fenceOpen = (t) => { const m = t.match(/^(`{3,}|~{3,})(.*)$/); return m && !(m[1][0] === "`" && m[2].includes("`")) ? { mark: m[1], lang: m[2].trim().split(/\s+/)[0] } : null; };
 const fenceCloses = (t, fence) => t[0] === fence.mark[0] && t.length >= fence.mark.length && t === t[0].repeat(t.length);
 
-// Text outside fenced code blocks, with inline code spans removed.
-function prose(text) {
+// Lines outside fenced code blocks.
+function outsideFences(text) {
   const keep = [];
   let fence = null;
   for (const line of text.split('\n')) {
@@ -33,19 +33,38 @@ function prose(text) {
     if (fence) { if (fenceCloses(t, fence)) fence = null; continue; }
     const f = fenceOpen(t);
     if (f) { fence = f; continue; }
-    keep.push(line.replace(CODE_SPAN, ''));
+    keep.push(line);
   }
   return keep;
+}
+
+// Text outside fenced code blocks, with inline code spans removed.
+function prose(text) {
+  return outsideFences(text).map((line) => line.replace(CODE_SPAN, ''));
+}
+
+// Render heading inline Markdown to plain text while preserving inline code contents verbatim.
+function headingText(raw) {
+  const codeSpans = [];
+  let s = raw.replace(CODE_SPAN, (_, _ticks, inner) => {
+    const text = inner.length >= 2 && inner.startsWith(' ') && inner.endsWith(' ') && /[^ ]/.test(inner)
+      ? inner.slice(1, -1)
+      : inner;
+    return `\u0000${codeSpans.push(text) - 1}\u0000`;
+  });
+  s = s.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, '');
+  s = s.replace(/\*/g, '').replace(/(^|[^\p{L}\p{N}])(_+)([^\s_](?:.*?[^\s_])?)\2(?=$|[^\p{L}\p{N}])/gu, '$1$3');
+  return s.replace(/\u0000(\d+)\u0000/g, (_, idx) => codeSpans[Number(idx)]);
 }
 
 // GitHub heading slugs: lowercase, drop punctuation, spaces to hyphens, -1/-2 suffix for repeats.
 function anchors(text) {
   const seen = new Map();
   const set = new Set();
-  for (const line of prose(text)) {
+  for (const line of outsideFences(text)) {
     const h = line.match(/^#{1,6}\s+(.*?)\s*#*\s*$/);
     if (!h) continue;
-    const label = h[1].replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_]/g, '');
+    const label = headingText(h[1]);
     const base = label.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s/g, '-');
     const n = seen.get(base) ?? 0;
     seen.set(base, n + 1);
