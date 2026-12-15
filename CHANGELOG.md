@@ -2,6 +2,12 @@
 
 This changelog records releases of Riftspec Blueprints. The `Version:` line of `skills/riftspec-blueprints/references/riftspec-blueprints-guide.md` is the single source of the version, and the owner chooses release tags.
 
+## 0.5.0
+
+- Refined Layer 3 default handling across `riftspec-blueprints-guide.md` and `SKILL.md`: separated safe routine Layer 3 construction defaults (proposed explicitly as reviewable Decisions with `Reason:` for owner accept/veto, or applied when the owner delegates routine defaults) from missing intent, security/permission choices, and owner-only facts (always left `Not supplied:` and asked).
+- Enhanced `How to interview` and `The question log` in `riftspec-blueprints-guide.md`: added atomic row tags (`[owner-decision]`, `[owner-fact]`, `[security]`, `[routine-default]`), `### Verified Baseline` opening and program/artifact-over-docs precedence for existing projects, 2–3 structural approaches with checkable limits before locking greenfield Layer 2 Structure, three distinct chat buckets, routine-default delegation handling, throwaway option when foundational choices stall, and explicit definitions for `changed` (`yes`, `no`, `pending`) in `questions.md`.
+- Clarified in `SKILL.md` (`BUILD`) that projects using Riftspec Agent Framework follow its Stage 2–5 planning, verification, and review lifecycle rather than coding ad hoc directly from Layer 3.
+
 ## 0.4.0
 
 - Replaced `"Ask one block per layer"` in `riftspec-blueprints-guide.md` (`How to interview`)—along with matching single-plane pacing updates in `SKILL.md` (`BUILD`) and `riftspec-blueprints-guide-layer-3.md`—with single-plane chat pacing: park the full open agenda in `questions.md`, show a one-line focus/queue count, size each turn to reply effort (`1–2` heavy trade-offs or `~3–5` tightly coupled quick checks on one plane), never mix layers/parts, and never smuggle multiple unrelated sub-questions under one numbered item.

@@ -2,7 +2,7 @@
 
 **AI agents:** start with [AGENTS.md](AGENTS.md) for commands, project map and rules.
 
-Version: `0.4.0` (Public Beta) · License: [MIT](LICENSE) · Website: <https://riftspec.com/blueprints/> · Feedback: [GitHub Issues](https://github.com/TylerJPresley/riftspec-blueprints/issues)
+Version: `0.5.0` (Public Beta) · License: [MIT](LICENSE) · Website: <https://riftspec.com/blueprints/> · Feedback: [GitHub Issues](https://github.com/TylerJPresley/riftspec-blueprints/issues)
 
 A lightweight requirements dependency graph in plain Markdown: describe any subject in three zoom layers (Vision, Structure, Detail), mark unknowns explicitly, and cascade changes mechanically.
 

@@ -1,6 +1,6 @@
 # Riftspec Blueprints
 
-Version: 0.4.0
+Version: 0.5.0
 Status: Draft
 
 A Riftspec Blueprints stack describes any subject, at any scale, in three layers. Every layer zooms into one element of the layer before it. The layers are the same everywhere; only the content changes. This is a guide, not a strict template: use what fits the subject, and leave out a layer it does not need.
@@ -182,7 +182,7 @@ A diagram supplements the text, which is the source of truth; give it a title an
    - Layer 1: who has the problem, what happens without a solution, how we would know it worked, and what it would cost, what could go wrong and what is still unsettled overall.
    - Layer 2: what the subject is divided into, what each part touches inside and outside, and what the division costs, what could go wrong with it and what is still unsettled.
    - Layer 3: for each part, what it must do, what it needs and what it offers, what it is made of, with what values, and what it costs, what could go wrong with it and what is still unsettled.
-   Ask the owner for intent: the need, why each part exists and what it must achieve. Choose the Layer 3 values and specific means that serve that intent, and record each as a decision with its reason, which the owner can change. When the intent itself, or a fact about the world, is missing, write `Not supplied: <what is needed>` and ask for it. Never invent it.
+   Ask the owner for intent: the need, why each part exists and what it must achieve. Separate **safe routine Layer 3 construction defaults** (means or values not constrained by a Rule or Limit, not security, permission, or outward-facing, and not an owner-only real-world fact) from **missing intent, security or permission choices, and owner-only facts about the world**. Propose safe routine defaults clearly as reviewable Decisions with `Reason:` for the owner to accept or veto. Never fill or invent missing intent, security or permission choices, or owner-only facts about the world: write `Not supplied: <what is needed>` and ask for it.
 2. Write Layer 1, then Layer 2, reading each topic's `How to write it` entry in its layer file before writing the topic. Stop there for an idea with no numbers, rules or means given, or for a subject made of independent members.
 3. Write Layer 3 for each part that needs it, as an entry in this stack or as the part's own stack named in Layer 2 Standing, including Construction where a maker needs it.
 4. Add the views that are wanted.
@@ -207,7 +207,12 @@ Each `Ask the owner` entry in a layer file holds the grouped question, then the 
 
 Interview the owner. The owner's intent comes as assertions to confirm or correct, and you derive the specifics from it. Skip the interview when the owner has already specified the subject in full. To fill `Not supplied:` items in an existing blueprint, make them the agenda.
 
-- Read the owner's seed. List the full open agenda as atomic rows in the question log (`questions.md` beside the blueprint; its format is under The question log) with status `open`, and mark what the seed already answers.
+- Read the owner's seed. List the full open agenda as atomic rows in the question log (`questions.md` beside the blueprint; its format is under The question log) with status `open`, tagging each row `[owner-decision]`, `[owner-fact]`, `[security]`, or `[routine-default]` so safe routine Layer 3 defaults stay visibly separate from owner-only and security blanks, and mark what the seed already answers.
+- On an existing project, open with a concise `### Verified Baseline` summarizing observed source facts so the owner only confirms or corrects target-state changes, and state plainly that the existing program or artifact outranks its documentation whenever they disagree.
+- Before locking a greenfield Layer 2 Structure, present 2–3 distinct structural approaches with concise trade-offs and a recommendation (`a*`/`b`/`c`), and push fuzzy terms (`fast`, `real-time`, `reliable`) toward checkable limits.
+- Keep three buckets distinct in chat: **Owner decisions / facts / security** (must be answered or left `Not supplied:`), **Routine Layer 3 defaults** (proposed as reviewable Decisions with `Reason:` for accept or veto), and **Deferred / out-of-scope** (parked for later).
+- When the owner delegates routine defaults ("apply sensible defaults"), immediately apply `a*` to `[routine-default]` rows (`status: answered` in `questions.md`, drafted as Decisions with `Reason:` for owner veto, confirmed in `Recorded:`), while keeping `[security]` and `[owner-fact]` items gated or `Not supplied:`.
+- When a foundational choice stalls ("no idea yet how this should work or feel"), record it as `Not supplied:` and offer a small throwaway to react to before locking the spec.
 - Go Layer 1, then Layer 2, then Layer 3, part by part. Read the topic's `Ask the owner` entry in its layer file first.
 - Run the interview as a guided tour, one narrow topic/plane inside a single layer or part per turn: never mix two layers, two parts, or unsettled upper-layer alignment checks with downstream Layer 3 questions, and **never try to finish a dense layer or part in one turn**. If a part has more than ~3–5 open items or spans distinct sub-topics (e.g., Construction/Addressing, Rules/Guardrails, Limits, Risks/Costs), split that part across turns—highest yield first (Construction, Rules, and Limits before Costs/Risks)—and describe the queue as "one small topic at a time," never "one part per turn."
 - Keep every turn low-friction and scannable:
@@ -231,7 +236,7 @@ Write a Markdown table beside the blueprint as `questions.md`, with this header 
 
 - Add the agenda rows at the start; update each row after its answer.
 - `status` is `open`, `answered` or `not decided`.
-- `changed` is `yes`, `no` or `pending`.
+- `changed` is `yes` (blueprint updated with this answer), `no` (no blueprint change needed), or `pending` (answered, awaiting blueprint edit).
 - One row per question; keep the owner's answer in the owner's words.
 
 ### Audit

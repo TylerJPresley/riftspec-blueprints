@@ -4,7 +4,7 @@ description: "Author, lint, export, and publish 3-layer Riftspec Blueprint specs
 license: "MIT"
 compatibility: "Plain Markdown; only the scripts in scripts/ need a Node.js LTS"
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
 # Riftspec Blueprints (three zoom layers for any subject)
@@ -59,6 +59,8 @@ The builder is an agent working with a person. The blueprint is the reference fo
 5. When the blueprint contradicts itself, or the work shows an assumption is wrong (`If wrong:` says what moves), stop that part and tell the person. The blueprint changes only with the person's yes, and then gets the impact check (Limits).
 6. Report: what was built, what was checked and how, `Not supplied:` items still open, and the choices made in step 3. When the person answers a `Not supplied:`, offer to write the answer into the blueprint so it stays the source; the written answer gets the impact check (Limits).
 
+When building software inside a harness using Riftspec Agent Framework, follow its Stage 2–5 planning, verification, and review lifecycle rather than coding ad hoc directly from Layer 3.
+
 ## PUBLISH
 Turn a verified blueprint (and any extra reference documents) into cohesive, human-presentable publication Markdown suitable for copying or importing into Microsoft Word or Google Docs.
 1. Run `node scripts/riftspec-blueprints-publish-inventory.mjs <blueprint.md or folder> [--ref <path>]...` to extract every `Not supplied:` blank, cost, risk, open concern, limit, and decision so nothing is dropped or invented.
@@ -67,7 +69,7 @@ Turn a verified blueprint (and any extra reference documents) into cohesive, hum
 4. Review the finished draft against the inventory and source blueprint (in fresh context when a reviewer role is available) to confirm zero invented facts and zero dropped limits, risks, costs, or blanks.
 
 ## Limits
-- An agent works with a person: it asks, confirms and reports. It never settles an open question, or fills a `Not supplied:`, on its own.
+- An agent works with a person: it asks, confirms and reports. It never fills a `Not supplied:`, an owner-only fact, or an intent or security/permission question on its own. Safe routine Layer 3 construction defaults (not constrained by a Rule or Limit, not security, permission, or outward-facing, and not an owner-only fact) are proposed explicitly as reviewable Decisions with `Reason:` for the owner to accept or veto, or applied only when the owner delegates routine defaults.
 - After any change to a blueprint, run the impact check (`node scripts/riftspec-blueprints-lint.mjs --impact <id>[,<id>...] <blueprint-or-folder>`, naming every id changed) and settle every element it lists before moving on.
 - When a change adds or deletes a list item, run `node scripts/riftspec-blueprints.mjs insert <id> <blueprint> --text <text>` or `delete <id> <blueprint>` first, read the impact, settle every unresolved citation, then add `--apply`.
 - Never record an answer for a lower layer that changes an upper layer. Move it to the upper layer first, have the owner confirm it there, then cascade it down.
