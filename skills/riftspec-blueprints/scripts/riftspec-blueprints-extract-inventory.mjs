@@ -133,6 +133,10 @@ function hasSecretDirSegment(targetPath) {
   return parts.some((seg) => SECRET_DIRS.has(seg));
 }
 
+function isSecretPath(targetPath) {
+  return hasSecretDirSegment(targetPath) || isSecretBasename(path.basename(targetPath));
+}
+
 function isBinaryFile(absPath) {
   const fd = fs.openSync(absPath, "r");
   try {
@@ -184,6 +188,7 @@ function isInfraPath(relPosix, textSnippet = "") {
 
 function classifyFileFamily(relPosix, textSnippet = "") {
   if (isInfraPath(relPosix, textSnippet)) return "infra";
+  if (isManifestPath(relPosix)) return "codebase";
   const base = path.posix.basename(relPosix);
   if (CONVERSATION_RE.test(base)) return "conversations";
   const ext = path.posix.extname(base.toLowerCase());
@@ -362,7 +367,7 @@ function processSingleFile(sourceId, rawArg) {
   }
 
   const base = path.basename(abs);
-  if (hasSecretDirSegment(abs) || isSecretBasename(base)) {
+  if (isSecretPath(abs)) {
     skipped.push(`\`${sourceId}:${rawArg}\` — secret-denied`);
     sources.push({
       id: sourceId,
@@ -376,36 +381,34 @@ function processSingleFile(sourceId, rawArg) {
     return;
   }
 
-  let realAbs = abs;
-  if (lst.isSymbolicLink()) {
-    try {
-      realAbs = fs.realpathSync(abs);
-    } catch {
-      skipped.push(`\`${sourceId}:${rawArg}\` — symlink-skipped`);
-      sources.push({
-        id: sourceId,
-        path: rawArg,
-        type: "file",
-        family: "skipped",
-        files: 0,
-        bytes: 0,
-        sha256: "symlink-skipped",
-      });
-      return;
-    }
-    if (hasSecretDirSegment(realAbs) || isSecretBasename(path.basename(realAbs))) {
-      skipped.push(`\`${sourceId}:${rawArg}\` — secret-denied`);
-      sources.push({
-        id: sourceId,
-        path: rawArg,
-        type: "file",
-        family: "skipped",
-        files: 0,
-        bytes: 0,
-        sha256: "secret-denied",
-      });
-      return;
-    }
+  let realAbs;
+  try {
+    realAbs = fs.realpathSync(abs);
+  } catch {
+    skipped.push(`\`${sourceId}:${rawArg}\` — symlink-skipped`);
+    sources.push({
+      id: sourceId,
+      path: rawArg,
+      type: "file",
+      family: "skipped",
+      files: 0,
+      bytes: 0,
+      sha256: "symlink-skipped",
+    });
+    return;
+  }
+  if (isSecretPath(realAbs)) {
+    skipped.push(`\`${sourceId}:${rawArg}\` — secret-denied`);
+    sources.push({
+      id: sourceId,
+      path: rawArg,
+      type: "file",
+      family: "skipped",
+      files: 0,
+      bytes: 0,
+      sha256: "secret-denied",
+    });
+    return;
   }
 
   const st = fs.statSync(realAbs);
@@ -491,6 +494,19 @@ function processDirectory(sourceId, rawArg) {
     });
     return;
   }
+  if (hasSecretDirSegment(rootReal) || SECRET_DIRS.has(path.basename(rootReal))) {
+    skipped.push(`\`${sourceId}:${rawArg}\` — secret-denied`);
+    sources.push({
+      id: sourceId,
+      path: rawArg,
+      type: "directory",
+      family: "skipped",
+      files: 0,
+      bytes: 0,
+      sha256: "secret-denied",
+    });
+    return;
+  }
 
   const visitedDirs = new Set([rootReal]);
   const keptEntries = []; // { relPosix, absPath, size }
@@ -522,15 +538,24 @@ function processDirectory(sourceId, rawArg) {
           skipped.push(`\`${sourceId}:${relPosix}\` — symlink-skipped`);
           continue;
         }
-        if (hasSecretDirSegment(resolved) || isSecretBasename(name) || isSecretBasename(path.basename(resolved))) {
+        if (hasSecretDirSegment(resolved) || SECRET_DIRS.has(name) || isSecretBasename(name) || isSecretBasename(path.basename(resolved))) {
           skipped.push(`\`${sourceId}:${relPosix}\` — secret-denied`);
+          continue;
+        }
+        const relTarget = path.relative(rootReal, resolved);
+        const relTargetSegs = relTarget ? relTarget.split(path.sep) : [];
+        if (relTargetSegs.some((seg) => SECRET_DIRS.has(seg))) {
+          skipped.push(`\`${sourceId}:${relPosix}\` — secret-denied`);
+          continue;
+        }
+        if (SKIP_DIRS.has(name) || relTargetSegs.some((seg) => SKIP_DIRS.has(seg))) {
+          skipped.push(`\`${sourceId}:${relPosix}\` — symlink-skipped`);
           continue;
         }
         const rst = fs.statSync(resolved);
         if (rst.isDirectory()) {
-          if (SKIP_DIRS.has(name) || visitedDirs.has(resolved)) {
-            if (SECRET_DIRS.has(name)) skipped.push(`\`${sourceId}:${relPosix}/\` — secret-denied`);
-            else skipped.push(`\`${sourceId}:${relPosix}\` — symlink-skipped`);
+          if (visitedDirs.has(resolved)) {
+            skipped.push(`\`${sourceId}:${relPosix}\` — symlink-skipped`);
             continue;
           }
           visitedDirs.add(resolved);
@@ -574,7 +599,7 @@ function processDirectory(sourceId, rawArg) {
     }
   }
 
-  walk(abs, "");
+  walk(rootReal, "");
 
   if (truncatedCount > 0) {
     skipped.push(`\`${sourceId}\` — truncated ${truncatedCount} additional file(s) due to --max-files ${maxFiles}`);

@@ -423,3 +423,141 @@ test("worked docs/example-extract-brief.md passes extract-lint cleanly and exerc
   }
   assert.doesNotMatch(text, /^\s*>/m, "worked example must avoid > blockquotes for research-index compatibility");
 });
+
+test("extract-inventory regression (P1): blocks direct CLI symlinks to .aws/ and secret files, plus internal symlinks to .git and .env", () => {
+  const d = mk("ext-inv-sym-");
+
+  // (a) Direct CLI symlink to .aws/ directory
+  const awsDir = path.join(d, "home", ".aws");
+  fs.mkdirSync(awsDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(awsDir, "credentials"),
+    "[default]\naws_secret_access_key=aws-dir-symlink-leak\nhttps://internal.aws.secret/admin\nconst MAX_AWS_RETRIES = 7;\n"
+  );
+  const awsDirLink = path.join(d, "harmless-dir-link");
+  fs.symlinkSync(awsDir, awsDirLink);
+
+  // (b) Direct CLI symlink to .env secret file and regular file accessed via symlinked .aws/ parent
+  const secretEnv = path.join(d, ".env");
+  fs.writeFileSync(secretEnv, "TOKEN=direct-file-symlink-leak\n");
+  const envFileLink = path.join(d, "harmless.txt");
+  fs.symlinkSync(secretEnv, envFileLink);
+  const viaAwsLinkCreds = path.join(awsDirLink, "credentials");
+
+  // (c) & (d) Directory containing internal dir symlink git-link -> .git and internal file symlink notes.md -> .env
+  const appDir = path.join(d, "app");
+  fs.mkdirSync(path.join(appDir, ".git"), { recursive: true });
+  fs.writeFileSync(path.join(appDir, "index.js"), "export const ok = 1;\n");
+  fs.writeFileSync(path.join(appDir, ".git", "config"), "[remote \"origin\"]\nurl = https://git-config-leak.example.com/repo\nconst MAX_GIT_LEAK = 9;\n");
+  fs.writeFileSync(path.join(appDir, ".env"), "INTERNAL_SECRET=internal-env-symlink-leak\n");
+  fs.symlinkSync(path.join(appDir, ".git"), path.join(appDir, "git-link"));
+  fs.symlinkSync(path.join(appDir, ".env"), path.join(appDir, "notes.md"));
+
+  const r = runNode(inventoryTool, [awsDirLink, envFileLink, viaAwsLinkCreds, appDir]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const out = r.stdout;
+
+  // S1 (symlink to .aws/), S2 (symlink to .env), S3 (credentials via symlinked .aws/) must all be secret-denied
+  assert.match(out, /\|\s*S1\s*\|.*\|\s*directory\s*\|\s*skipped\s*\|\s*0\s*\|\s*0\s*\|\s*secret-denied\s*\|/);
+  assert.match(out, /\|\s*S2\s*\|.*\|\s*file\s*\|\s*skipped\s*\|\s*0\s*\|\s*0\s*\|\s*secret-denied\s*\|/);
+  assert.match(out, /\|\s*S3\s*\|.*\|\s*file\s*\|\s*skipped\s*\|\s*0\s*\|\s*0\s*\|\s*secret-denied\s*\|/);
+  assert.match(out, /\|\s*S4\s*\|.*\|\s*directory\s*\|\s*codebase\s*\|\s*1\s*\|/);
+
+  // Internal symlinks to .git and .env must be refused and logged
+  assert.match(out, /S4:git-link.*symlink-skipped/);
+  assert.match(out, /S4:notes\.md.*secret-denied/);
+
+  // Zero leakage from any secret or .git target
+  assert.doesNotMatch(out, /aws-dir-symlink-leak/);
+  assert.doesNotMatch(out, /internal\.aws\.secret/);
+  assert.doesNotMatch(out, /MAX_AWS_RETRIES/);
+  assert.doesNotMatch(out, /direct-file-symlink-leak/);
+  assert.doesNotMatch(out, /git-config-leak/);
+  assert.doesNotMatch(out, /MAX_GIT_LEAK/);
+  assert.doesNotMatch(out, /internal-env-symlink-leak/);
+});
+
+test("extract-inventory regression (P4): classifies requirements.txt as codebase manifest, not docs", () => {
+  const d = mk("ext-inv-req-");
+  const pyDir = path.join(d, "py-svc");
+  fs.mkdirSync(pyDir, { recursive: true });
+  fs.writeFileSync(path.join(pyDir, "requirements.txt"), "flask==3.0.0\nrequests==2.32.0\n");
+
+  const r = runNode(inventoryTool, [pyDir]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const out = r.stdout;
+
+  assert.match(out, /\|\s*S1\s*\|.*\|\s*directory\s*\|\s*codebase\s*\|\s*1\s*\|/);
+  const manifestsSection = out.split("## Manifests & Dependencies")[1].split("## Entrypoints")[0];
+  const docsSection = out.split("## Docs & Captured Texts")[1].split("## External Calls & Outsiders")[0];
+  assert.match(manifestsSection, /S1:requirements\.txt/);
+  assert.doesNotMatch(docsSection, /requirements\.txt/);
+});
+
+test("extract-lint regression (P2 & P3): parses Sources Family column without path shadowing and normalizes trailing punctuation in contradiction citations", () => {
+  const d = mk("ext-lint-reg-");
+
+  // P2a: codebase source whose path contains "docs" MUST still fail [code-only-vision-observed]
+  const p2a = path.join(d, "p2a.md");
+  fs.writeFileSync(
+    p2a,
+    makeValidBrief({
+      sources: [
+        "| ID | Path / Origin | Family | Provenance |",
+        "|---|---|---|---|",
+        "| S1 | `services/docs-api/` | codebase | sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa |",
+      ].join("\n"),
+      vision: "- [observed] Claiming business intent directly from code-only repo. Source: S1:src/app.mjs:1",
+      gaps: "- [gap] Need confirmation from Owner?",
+    })
+  );
+  const r2a = runNode(lintTool, [p2a]);
+  assert.equal(r2a.status, 1, r2a.stdout + r2a.stderr);
+  assert.match(r2a.stdout, /\[code-only-vision-observed\]/);
+
+  // P2b: conversations source whose path contains "codebase" MUST pass (no false positive)
+  const p2b = path.join(d, "p2b.md");
+  fs.writeFileSync(
+    p2b,
+    makeValidBrief({
+      sources: [
+        "| ID | Path / Origin | Family | Provenance |",
+        "|---|---|---|---|",
+        "| S1 | `codebase/kickoff-notes.md` | conversations | captured:2026-04-15 |",
+      ].join("\n"),
+      vision: "- [observed] Stakeholder states the system must work offline. Source: S1:kickoff-notes.md:4",
+      structure: "- [observed] Offline mode stores drafts locally. Source: S1:kickoff-notes.md:10",
+      detail: "- [observed] Sync resumes on reconnect. Source: S1:kickoff-notes.md:14",
+      gaps: "- [gap] Conflict resolution strategy is Not supplied: confirm with Owner?",
+    })
+  );
+  const r2b = runNode(lintTool, [p2b]);
+  assert.equal(r2b.status, 0, r2b.stdout + r2b.stderr);
+  assert.match(r2b.stdout, /extract-lint: OK \(p2b\.md\)/);
+
+  // P2c: bullet-row source with backticked path and Family: label
+  const p2c = path.join(d, "p2c.md");
+  fs.writeFileSync(
+    p2c,
+    makeValidBrief({
+      sources: "- S1: `services/docs-api/` — Family: codebase, sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      vision: "- [observed] Claiming business intent directly from bullet code-only source. Source: S1:src/app.mjs:1",
+      gaps: "- [gap] Need confirmation from Owner?",
+    })
+  );
+  const r2c = runNode(lintTool, [p2c]);
+  assert.equal(r2c.status, 1, r2c.stdout + r2c.stderr);
+  assert.match(r2c.stdout, /\[code-only-vision-observed\]/);
+
+  // P3: trailing punctuation on repeated citation MUST fail [contradiction-single-source]
+  const p3 = path.join(d, "p3.md");
+  fs.writeFileSync(
+    p3,
+    makeValidBrief({
+      gaps: "- [contradiction] Duplicate single location with trailing period. Sources: S1:src/app.mjs:10, S1:src/app.mjs:10.",
+    })
+  );
+  const r3 = runNode(lintTool, [p3]);
+  assert.equal(r3.status, 1, r3.stdout + r3.stderr);
+  assert.match(r3.stdout, /\[contradiction-single-source\]/);
+});

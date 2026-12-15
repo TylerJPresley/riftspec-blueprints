@@ -86,6 +86,8 @@ let currentSection = null;
 let seenFirstH2 = false;
 let titleFound = false;
 let statusFound = false;
+let sourcesIdCol = 0;
+let sourcesFamilyCol = null;
 const sectionLines = new Map(); // key -> lineNo
 const declaredSources = new Map(); // "S1" -> { family, line }
 const claims = []; // { section, line, text }
@@ -140,6 +142,10 @@ for (let i = startIndex; i < lines.length; i++) {
     for (const def of SECTION_DEFS) {
       if (def.re.test(trimmed)) {
         currentSection = def.key;
+        if (def.key === "sources") {
+          sourcesIdCol = 0;
+          sourcesFamilyCol = null;
+        }
         if (!sectionLines.has(def.key)) sectionLines.set(def.key, lineNo);
         break;
       }
@@ -177,11 +183,54 @@ for (let i = startIndex; i < lines.length; i++) {
 
   if (currentSection === "sources") {
     if (!trimmed || /^\|\s*:?-{2,}/.test(trimmed)) continue;
-    const idMatch = trimmed.match(/\b(S\d+)\b/);
-    const famMatch = trimmed.match(/\b(docs|codebase|infra|conversations)\b/i);
-    const provMatch = trimmed.match(/\b(?:sha256:|url:|captured:)\S+/i);
-    if (idMatch && famMatch && provMatch) {
-      declaredSources.set(idMatch[1], { family: famMatch[1].toLowerCase(), line: lineNo });
+    const cleanCell = (c) => c.replace(/^[`*_]+|[`*_]+$/g, "").trim();
+    if (trimmed.startsWith("|")) {
+      const cells = trimmed
+        .replace(/^\|/, "")
+        .replace(/\|$/, "")
+        .split("|")
+        .map((c) => c.trim());
+      const idColCandidate = cleanCell(cells[sourcesIdCol] || "");
+      if (!/^S\d+$/.test(idColCandidate)) {
+        const idIdx = cells.findIndex((c) => /^id$/i.test(cleanCell(c)));
+        const famIdx = cells.findIndex((c) => /^(?:inferred\s+)?family$/i.test(cleanCell(c)));
+        if (idIdx !== -1) sourcesIdCol = idIdx;
+        if (famIdx !== -1) sourcesFamilyCol = famIdx;
+        continue;
+      }
+      const idMatch = idColCandidate.match(/^(S\d+)$/);
+      let famMatch = null;
+      if (sourcesFamilyCol !== null && sourcesFamilyCol < cells.length) {
+        famMatch = cleanCell(cells[sourcesFamilyCol]).match(/^(docs|codebase|infra|conversations)$/i);
+      } else {
+        if (cells.length > 2) {
+          famMatch = cleanCell(cells[2]).match(/^(docs|codebase|infra|conversations)$/i);
+        }
+        if (!famMatch) {
+          for (let ci = 0; ci < cells.length; ci++) {
+            if (ci === sourcesIdCol) continue;
+            const m = cleanCell(cells[ci]).match(/^(docs|codebase|infra|conversations)$/i);
+            if (m) {
+              famMatch = m;
+              break;
+            }
+          }
+        }
+      }
+      const provMatch = cells.map((c) => c.match(/\b(?:sha256:|url:|captured:)\S+/i)).find(Boolean) || null;
+      if (idMatch && famMatch && provMatch) {
+        declaredSources.set(idMatch[1], { family: famMatch[1].toLowerCase(), line: lineNo });
+      }
+    } else {
+      const cleaned = stripInlineCode(trimmed);
+      const idMatch = trimmed.replace(/[*`]/g, "").match(/\b(S\d+)\b/);
+      const famMatch =
+        cleaned.match(/\bFamily:\s*(docs|codebase|infra|conversations)\b/i) ||
+        cleaned.match(/\b(docs|codebase|infra|conversations)\b/i);
+      const provMatch = trimmed.match(/\b(?:sha256:|url:|captured:)\S+/i);
+      if (idMatch && famMatch && provMatch) {
+        declaredSources.set(idMatch[1], { family: famMatch[1].toLowerCase(), line: lineNo });
+      }
     }
     continue;
   }
@@ -254,14 +303,16 @@ for (const claim of claims) {
     tag = validTagMatches[0][1];
   }
 
-  // Normalize bold/backticks when scanning S<n>:<loc> citations
+  // Normalize bold/backticks when scanning S<n>:<loc> citations; strip trailing sentence punctuation
   const citeText = claim.text.replace(/[*`]/g, "");
-  const citeMatches = [...citeText.matchAll(/\b(S\d+):([^\s,;)\]]+)/g)];
+  const citeMatches = [...citeText.matchAll(/\b(S\d+):([^\s,;)\]]+)/g)]
+    .map((m) => ({ sid: m[1], loc: m[2].replace(/[.,;:)]+$/, "") }))
+    .filter((c) => c.loc.length > 0);
 
   // Dangling source check applies to every S<n>:<loc> cited
   const reportedDangling = new Set();
-  for (const m of citeMatches) {
-    const sid = m[1];
+  for (const c of citeMatches) {
+    const sid = c.sid;
     if (!declaredSources.has(sid) && !reportedDangling.has(sid)) {
       reportedDangling.add(sid);
       add(claim.line, "dangling-source", `cited source "${sid}" is not declared in Sources`);
@@ -285,11 +336,11 @@ for (const claim of claims) {
       add(claim.line, "missing-citation", '[gap] claim must include "Not supplied:" or an explicit Owner question ("?")');
     }
   } else {
-    if (!/\bSources?:\s*[^\n]*\bS\d+:[^\s,;)\]]+/i.test(citeText)) {
+    if (!/\bSources?:\s*[^\n]*\bS\d+:[^\s,;)\]]+/i.test(citeText) || citeMatches.length === 0) {
       add(claim.line, "missing-citation", `[${tag}] claim must cite at least one "Source: S<n>:<loc>"`);
     }
     if (tag === "contradiction") {
-      const distinctLocs = new Set(citeMatches.map((m) => `${m[1]}:${m[2]}`));
+      const distinctLocs = new Set(citeMatches.map((c) => `${c.sid}:${c.loc}`));
       if (distinctLocs.size < 2) {
         add(claim.line, "contradiction-single-source", "[contradiction] claim must cite at least 2 distinct S<n>:<loc> locations");
       }
