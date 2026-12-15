@@ -6,6 +6,7 @@ Load when `Sources` includes PRDs, specs, RFCs, READMEs, wikis, policies, RFPs, 
 1. Read titles, scope/non-goal headings, dates, and status banners first to spot stale or superseded drafts.
 2. Scan explicit requirements (`must`, `shall`, `never`, SLAs, compliance standards, budgets) and named user personas before narrative background.
 3. Check tables, appendices, and open-question lists for unstated exclusions and hard limits.
+4. Use the inventory's `L<n>` outline to read requirements in one pass—keep bullets concise (1–2 lines) and write the brief directly instead of re-grepping line numbers.
 
 ## 2. Mapping Signals to Blueprint Layers
 - **Candidate Layer 1 (Vision):** Explicit problem statements, actors/outsiders, core user value, success metrics, qualities, and explicit non-goals map here as `[observed]` with `Source: S<n>:<file>:<line-or-heading>`. Tag vague marketing claims or inferred goals as `[hypothesis]`.

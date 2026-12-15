@@ -295,6 +295,82 @@ function extractMarkdownH1(text) {
   return null;
 }
 
+const HTML_EXTENSIONS = new Set([".html", ".htm"]);
+const DOC_OUTLINE_PER_FILE_CAP = 40;
+const DOC_OUTLINE_MULTI_FILE_CAP = 12;
+const DOC_OUTLINE_GLOBAL_CAP = 80;
+
+function extractDocHeadings(text, ext) {
+  const lines = text.split(/\r?\n/);
+  const headings = [];
+  if (MARKDOWN_H1_EXTENSIONS.has(ext)) {
+    let fence = null;
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i];
+      const trimmed = raw.trim();
+      const fm = trimmed.match(/^(`{3,}|~{3,})/);
+      if (fm) {
+        if (!fence) {
+          const rest = trimmed.slice(fm[1].length);
+          if (fm[1][0] !== "`" || !rest.includes("`")) {
+            fence = { ch: fm[1][0], len: fm[1].length };
+            continue;
+          }
+        } else if (fm[1][0] === fence.ch && fm[1].length >= fence.len && trimmed === fm[1]) {
+          fence = null;
+          continue;
+        }
+      }
+      if (fence) continue;
+      const m = raw.match(/^(#{1,4})\s+(.+?)\s*#*$/);
+      if (m) {
+        const title = m[2].replace(/`/g, "'").trim().slice(0, 100);
+        if (title) headings.push({ line: i + 1, hashes: m[1], title });
+      }
+    }
+    return headings;
+  }
+  if (HTML_EXTENSIONS.has(ext)) {
+    let skipTag = null;
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i];
+      let line = raw;
+      if (skipTag) {
+        const closeRe = new RegExp(`</${skipTag}\\s*>`, "i");
+        const cm = closeRe.exec(line);
+        if (!cm) continue;
+        line = line.slice(cm.index + cm[0].length);
+        skipTag = null;
+      }
+      // Strip inline <pre>/<script>/<style> blocks on the same line, or enter multi-line skip
+      line = line.replace(/<(pre|script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
+      const openSkip = line.match(/<(pre|script|style)\b[^>]*>/i);
+      if (openSkip) {
+        line = line.slice(0, openSkip.index);
+        skipTag = openSkip[1].toLowerCase();
+      }
+      const hm = line.match(/<h([1-3])\b[^>]*>([\s\S]*?)<\/h\1\s*>/i);
+      if (hm) {
+        const level = Number(hm[1]);
+        const title = hm[2]
+          .replace(/<[^>]+>/g, " ")
+          .replace(/&amp;/g, "&")
+          .replace(/&lt;/g, "<")
+          .replace(/&gt;/g, ">")
+          .replace(/&quot;/g, '"')
+          .replace(/&#39;|&apos;/g, "'")
+          .replace(/&nbsp;/g, " ")
+          .replace(/`/g, "'")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 100);
+        if (title) headings.push({ line: i + 1, hashes: "#".repeat(level), title });
+      }
+    }
+  }
+  return headings;
+}
+
 function isNoiseUrl(cleanedUrl) {
   try {
     const u = new URL(cleanedUrl);
@@ -348,6 +424,7 @@ const infraSchemas = [];
 const testsList = [];
 const docsList = [];
 const externalCalls = [];
+const docOutlines = new Map(); // docEntry -> Array<{ line, hashes, title }>
 const envVars = new Map(); // name -> Set("S1:path:line")
 const hardLimits = new Map(); // "NAME = VAL" -> Set("S1:path:line")
 const suppressions = [];
@@ -404,7 +481,12 @@ function scanTextSignals(sourceId, relPosix, text, family) {
   const ext = path.posix.extname(relPosix).toLowerCase();
   if ((family === "docs" || family === "conversations") && !isFixturePath(relPosix)) {
     const h1 = MARKDOWN_H1_EXTENSIONS.has(ext) ? extractMarkdownH1(text) : null;
-    docsList.push(`\`${sourceId}:${relPosix}\` [${family}]${h1 ? ` — "${h1}"` : ""}`);
+    const entry = `\`${sourceId}:${relPosix}\` [${family}]${h1 ? ` — "${h1}"` : ""}`;
+    docsList.push(entry);
+    const headings = extractDocHeadings(text, ext);
+    if (headings.length > 0 && !docOutlines.has(entry)) {
+      docOutlines.set(entry, headings);
+    }
   }
 
   // Skip code-signal extraction on pure prose docs/conversations to avoid noise
@@ -954,6 +1036,30 @@ function renderSuppressions(items) {
   return shown;
 }
 
+function renderDocs(items, outlines) {
+  if (items.length === 0) return ["- None."];
+  const unique = [...new Set(items)].sort(asciiCompare);
+  const perFileCap = unique.length <= 3 ? DOC_OUTLINE_PER_FILE_CAP : DOC_OUTLINE_MULTI_FILE_CAP;
+  let globalLeft = DOC_OUTLINE_GLOBAL_CAP;
+  const renderedLines = [];
+  for (const item of unique) {
+    renderedLines.push(item.startsWith("- ") ? item : `- ${item}`);
+    const headings = outlines.get(item);
+    if (headings && headings.length > 0 && globalLeft > 0) {
+      const limit = Math.min(perFileCap, globalLeft);
+      const shown = headings.slice(0, limit);
+      for (const h of shown) {
+        renderedLines.push(`  - L${h.line} \`${h.hashes} ${h.title}\``);
+      }
+      globalLeft -= shown.length;
+      if (headings.length > shown.length) {
+        renderedLines.push(`  - ... and ${headings.length - shown.length} additional heading(s) omitted`);
+      }
+    }
+  }
+  return renderedLines;
+}
+
 const out = [
   "# Source Inventory",
   "",
@@ -979,7 +1085,7 @@ const out = [
   ...renderList(testsList),
   "",
   "## Docs & Captured Texts",
-  ...renderList(docsList),
+  ...renderDocs(docsList, docOutlines),
   "",
   "## External Calls & Outsiders",
   ...renderList(externalCalls),

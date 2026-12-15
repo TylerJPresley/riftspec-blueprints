@@ -1090,3 +1090,51 @@ test("extract-lint regression (Round 3 F2a/F2b/F2c): catches formatted/column-sh
   assert.match(rCommaAction.stdout, /\[missing-triage-coverage\]/);
   assert.match(rCommaAction.stdout, /accident/i);
 });
+
+test("extract-inventory: emits bounded L<n> section outlines for Markdown and HTML docs while ignoring fences and pre blocks", () => {
+  const d = mk("extract-inv-outline-");
+  const mdFile = path.join(d, "rfp.md");
+  fs.writeFileSync(
+    mdFile,
+    [
+      "# Agency Solicitation",
+      "",
+      "## 1. Scope",
+      "Real requirements.",
+      "```sh",
+      "# Not a heading inside fence",
+      "## Also ignored",
+      "```",
+      "### 1.1 Constraints",
+      "Must encrypt PII.",
+      "## 2. Bidding Noise",
+      "Submit by Friday.",
+    ].join("\n") + "\n"
+  );
+  const htmlFile = path.join(d, "spec.html");
+  fs.writeFileSync(
+    htmlFile,
+    [
+      "<!doctype html><html><body>",
+      "<h1>W3C Redesign RFP</h1>",
+      "<pre><h2>Fake Heading Inside Pre</h2></pre>",
+      "<h2>1. Objectives</h2>",
+      "<h3>1.1 <span>Accessibility</span></h3>",
+      "</body></html>",
+    ].join("\n") + "\n"
+  );
+
+  const r = runNode(inventoryTool, [mdFile, htmlFile]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /L1 `# Agency Solicitation`/);
+  assert.match(r.stdout, /L3 `## 1\. Scope`/);
+  assert.match(r.stdout, /L9 `### 1\.1 Constraints`/);
+  assert.match(r.stdout, /L11 `## 2\. Bidding Noise`/);
+  assert.doesNotMatch(r.stdout, /Not a heading inside fence/);
+  assert.doesNotMatch(r.stdout, /Also ignored/);
+
+  assert.match(r.stdout, /L2 `# W3C Redesign RFP`/);
+  assert.match(r.stdout, /L4 `## 1\. Objectives`/);
+  assert.match(r.stdout, /L5 `### 1\.1 Accessibility`/);
+  assert.doesNotMatch(r.stdout, /Fake Heading Inside Pre/);
+});
