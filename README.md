@@ -76,7 +76,7 @@ mkdir -p ~/.claude/skills
 cp -r riftspec-blueprints/skills/riftspec-blueprints ~/.claude/skills/
 ```
 
-If you use [Riftspec Agent Framework](https://github.com/TylerJPresley/riftspec-agent-framework), this skill is already embedded and distributed across 8 harnesses (Kiro, Pi, Claude Code, Qwen Code, Gemini CLI, OpenCode, Codex, and Hermes).
+If you use [Riftspec Agent Framework](https://github.com/TylerJPresley/riftspec-agent-framework), this skill is already embedded and distributed across 7 harnesses (Kiro, Pi, Claude Code, Qwen Code, Gemini CLI, OpenCode, and Codex).
 
 The lint and CLI scripts require Node.js 22 or later.
 
